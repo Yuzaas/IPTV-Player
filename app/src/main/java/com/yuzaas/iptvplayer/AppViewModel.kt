@@ -379,6 +379,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Restart the programme that is on air now from its beginning (needs archive). */
+    fun watchFromStart(ch: Channel) {
+        viewModelScope.launch {
+            val cur = nowNext(ch).first
+            if (cur != null && ch.hasArchive) playArchive(ch, cur) else showToast(R.string.no_archive)
+        }
+    }
+
+    fun backToLive() {
+        val ch = current ?: return
+        play(ch, currentGroup)
+    }
+
     fun canPlayArchive(ch: Channel, p: Programme, now: Long): Boolean =
         ch.hasArchive && p.start < now && now - p.start <= ch.catchupDays * 24 * 3600_000L
 

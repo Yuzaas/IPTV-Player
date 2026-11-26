@@ -82,6 +82,8 @@ fun GuideScreen(vm: AppViewModel, onClose: () -> Unit) {
     val startRow = remember { list.indexOfFirst { it.id == vm.current?.id }.coerceAtLeast(0) }
     var pending by remember { mutableStateOf<Pair<Int, Long>?>(Pair(startRow, System.currentTimeMillis())) }
     val listState = rememberLazyListState()
+    // long-press menu: channel, programme (nullable), row, block start
+    var menu by remember { mutableStateOf<GuideMenu?>(null) }
 
     BackHandler { onClose() }
     LaunchedEffect(Unit) { listState.scrollToItem((startRow - 3).coerceAtLeast(0)) }
@@ -110,6 +112,7 @@ fun GuideScreen(vm: AppViewModel, onClose: () -> Unit) {
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(Palette.bg.copy(alpha = 0.97f))) {
         GuideHeader(header, now)
         Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -153,6 +156,7 @@ fun GuideScreen(vm: AppViewModel, onClose: () -> Unit) {
                             }
                         },
                         onClick = { p, bs, be -> click(ch, p, bs, be) },
+                        onLong = { p, bs -> menu = GuideMenu(ch, p, i, bs) },
                     )
                 }
             }
@@ -169,7 +173,36 @@ fun GuideScreen(vm: AppViewModel, onClose: () -> Unit) {
             }
         }
     }
+    val m = menu
+    if (m != null) {
+        val p = m.prog
+        val n = System.currentTimeMillis()
+        val extra = ArrayList<MenuAction>()
+        if (p != null && p.stop <= n && vm.canPlayArchive(m.ch, p, n)) {
+            extra += MenuAction(stringResource(R.string.action_watch_archive) + ": " + p.title) {
+                vm.playArchive(m.ch, p)
+                onClose()
+            }
+        }
+        ChannelContextMenu(
+            vm = vm,
+            ch = m.ch,
+            onPlay = {
+                vm.play(m.ch, group)
+                onClose()
+            },
+            onDismiss = {
+                menu = null
+                pending = Pair(m.row, m.blockStart)
+            },
+            onArchive = onClose,
+            extra = extra,
+        )
+    }
+    }
 }
+
+private class GuideMenu(val ch: Channel, val prog: Programme?, val row: Int, val blockStart: Long)
 
 @Composable
 private fun GuideHeader(h: Pair<Channel, Programme?>?, now: Long) {
@@ -220,6 +253,7 @@ private fun GuideRow(
     onFocusProg: (Programme?) -> Unit,
     onShift: (Int, Long) -> Boolean,
     onClick: (Programme?, Long, Long) -> Unit,
+    onLong: (Programme?, Long) -> Unit,
 ) {
     var progs by remember(ch.id) { mutableStateOf<List<Programme>>(emptyList()) }
     var loadedWs by remember(ch.id) { mutableLongStateOf(-1L) }
@@ -275,6 +309,7 @@ private fun GuideRow(
                 focusRequester = frs[bi],
                 onFocus = { onFocusProg(p) },
                 onClick = { onClick(p, b.start, b.end) },
+                onLongClick = { onLong(p, b.start) },
             ) { f ->
                 val archiveMark = if (p != null && past && vm.canPlayArchive(ch, p, now)) "↺ " else ""
                 Text(

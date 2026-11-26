@@ -15,6 +15,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -25,6 +27,7 @@ import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import com.yuzaas.iptvplayer.AppLog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
 
 @OptIn(UnstableApi::class)
 class PlayerController(private val ctx: Context, bufferMode: Int) {
@@ -195,6 +198,55 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
         if (f.frameRate > 0) sb.append(" @").append(f.frameRate.toInt()).append("fps")
         if (f.channelCount > 0) sb.append(' ').append(f.channelCount).append("ch")
         return sb.toString()
+    }
+
+    class TrackOption(val label: String, val group: TrackGroup?, val index: Int, val selected: Boolean)
+
+    /** Audio (C.TRACK_TYPE_AUDIO) or subtitle (C.TRACK_TYPE_TEXT) tracks of the current stream. */
+    fun tracks(type: Int): List<TrackOption> {
+        val out = ArrayList<TrackOption>()
+        for (g in player.currentTracks.groups) {
+            if (g.type != type) continue
+            for (i in 0 until g.length) {
+                if (!g.isTrackSupported(i)) continue
+                out += TrackOption(trackLabel(g.getTrackFormat(i), out.size + 1), g.mediaTrackGroup, i, g.isTrackSelected(i))
+            }
+        }
+        return out
+    }
+
+    fun textDisabled(): Boolean = player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
+
+    fun selectTrack(type: Int, opt: TrackOption?) {
+        val b = player.trackSelectionParameters.buildUpon()
+        if (opt?.group == null) {
+            b.setTrackTypeDisabled(type, true)
+            AppLog.i(TAG, "track type $type disabled")
+        } else {
+            b.setTrackTypeDisabled(type, false)
+            b.setOverrideForType(TrackSelectionOverride(opt.group, opt.index))
+            AppLog.i(TAG, "track selected: ${opt.label}")
+        }
+        player.trackSelectionParameters = b.build()
+    }
+
+    private fun trackLabel(f: Format, n: Int): String {
+        val parts = ArrayList<String>()
+        val lang = f.language
+        if (!f.label.isNullOrBlank()) parts += f.label!!
+        if (!lang.isNullOrBlank() && lang != "und") {
+            val name = Locale(lang).getDisplayLanguage(Locale.getDefault())
+            if (name.isNotBlank() && parts.none { it.equals(name, true) }) parts += name
+        }
+        if (f.channelCount > 0) parts += when (f.channelCount) {
+            1 -> "mono"
+            2 -> "stereo"
+            6 -> "5.1"
+            8 -> "7.1"
+            else -> "${f.channelCount}ch"
+        }
+        f.sampleMimeType?.substringAfter('/')?.let { if (it.isNotBlank()) parts += it }
+        return if (parts.isEmpty()) "#$n" else "#$n  " + parts.joinToString(" · ")
     }
 
     fun togglePause() {

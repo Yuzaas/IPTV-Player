@@ -24,7 +24,7 @@
     <string name="not_started">This programme has not started yet</string>
     <string name="no_archive">No archive for this programme</string>
     <string name="playback_error">Playback error</string>
-    <string name="hint_menu">Press Back to open the menu</string>
+    <string name="hint_menu">Hold Back (or press MENU) to open the menu</string>
 
     <string name="loading_playlist">Loading playlist…</string>
     <string name="loading_epg">Updating TV guide…</string>
@@ -79,14 +79,14 @@
     <string name="buffer_small">Small (fast start)</string>
     <string name="buffer_normal">Normal</string>
     <string name="buffer_large">Large (unstable network)</string>
-    <string name="set_invert">Up button = next channel</string>
+    <string name="set_invert">Invert ▲/▼ channel switching</string>
     <string name="set_autoplay">Play last channel on start</string>
     <string name="set_epg_shift">TV guide time shift</string>
     <string name="hours_short">%1$+d h</string>
     <string name="set_epg_update">Update TV guide now</string>
     <string name="set_pin">Parental PIN</string>
     <string name="set_locked">Locked groups</string>
-    <string name="set_about">Version</string>
+    <string name="set_about">About</string>
     <string name="on">On</string>
     <string name="off">Off</string>
 
@@ -103,4 +103,37 @@
     <string name="set_log">Diagnostics log</string>
     <string name="log_clear">Clear</string>
     <string name="log_file">File: %1$s</string>
+    <string name="fav_add">Add to favorites</string>
+    <string name="fav_remove">Remove from favorites</string>
+    <string name="back_to_live">Back to live</string>
+    <string name="from_start">Watch from start</string>
+    <string name="audio_track">Audio</string>
+    <string name="subtitles">Subtitles</string>
+    <string name="menu_title">Menu</string>
+    <string name="no_tracks">No tracks available</string>
+    <string name="action_play">Play</string>
+    <string name="action_watch_archive">Watch</string>
+    <string name="lock_group">Lock group</string>
+    <string name="unlock_group">Unlock group</string>
+    <string name="about_tagline">Free IPTV player for Android TV. The app contains no channels – you add your own M3U playlist or Xtream Codes account.</string>
+    <string name="about_version">Version</string>
+    <string name="about_device">Device</string>
+    <string name="about_screen">Screen</string>
+    <string name="about_playlist">Playlist</string>
+    <string name="about_log">Log file</string>
+    <string name="about_controls_title">Remote control</string>
+    <string name="about_controls">OK – quick menu: recent channels, audio, subtitles, scaling\nLong OK – quick menu actions · on a channel: options\n▲ / ▼, CH+ / CH− – next / previous channel\n◄ – channel list (◄ again – groups)\n► – previous channel\n◄ / ► in archive – −30 s / +30 s\n0–9 – channel by number\nBack – TV guide · long Back – full screen / menu\nMENU – main menu · GUIDE – TV guide · INFO – info bar</string>
+    <string name="about_licenses_title">Open-source components</string>
+    <string name="about_licenses">AndroidX Media3 (ExoPlayer), Jetpack Compose, OkHttp, Coil, ZXing – Apache License 2.0\nPoppins font (banner) – SIL Open Font License 1.1</string>
+    <string name="about_feedback">Feedback</string>
+    <string name="fb_bug">Report a bug</string>
+    <string name="fb_idea">Make a suggestion</string>
+    <string name="fb_contact">Contact the author</string>
+    <string name="fb_scan">Scan the code with your phone – an e-mail with the device details and the latest log lines will be prepared. Or write to:</string>
+    <string name="fb_open_mail">Open e-mail app (full log)</string>
+    <string name="fb_no_mail_app">No e-mail app on this device – scan the QR code</string>
+    <string name="fb_not_configured">No contact address is configured in this build.</string>
+    <string name="fb_close">Close</string>
+    <string name="fb_bug_template">What happened:\n\nWhat did you expect:\n\nChannel / time:</string>
+    <string name="fb_idea_template">My suggestion:</string>
 </resources>

@@ -5,6 +5,8 @@ plugins {
 }
 
 val keystorePath: String? = System.getenv("KEYSTORE_FILE")
+// Address for "Report a bug / Suggestion" (About screen). Set in gradle.properties or SUPPORT_EMAIL env.
+val supportEmail: String = System.getenv("SUPPORT_EMAIL") ?: (project.findProperty("supportEmail") as String?) ?: ""
 
 android {
     namespace = "com.yuzaas.iptvplayer"
@@ -16,6 +18,9 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0"
+        buildConfigField("String", "SUPPORT_EMAIL", "\"$supportEmail\"")
+        buildConfigField("String", "REPO_URL", "\"https://github.com/Yuzaas/IPTV-Player\"")
+        buildConfigField("long", "BUILD_TIME", "${System.currentTimeMillis()}L")
     }
 
     signingConfigs {
@@ -77,5 +82,6 @@ dependencies {
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.google.zxing:core:3.5.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }

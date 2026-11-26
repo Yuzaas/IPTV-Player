@@ -165,21 +165,21 @@ fun TvRow(
                 if (lc == null) {
                     false
                 } else if (e.code() == AKey.KEYCODE_MENU) {
-                    if (e.isDown()) lc()
+                    if (!e.isDown()) lc()
                     true
                 } else if (e.isOk()) {
+                    // Long press fires on key-up, so the release can't "click" whatever
+                    // the long-press opened (e.g. a context menu that grabs focus).
                     if (e.isDown()) {
                         if (e.nativeKeyEvent.repeatCount > 0) {
-                            if (!longFired) {
-                                longFired = true
-                                lc()
-                            }
+                            longFired = true
                             true
                         } else {
                             false
                         }
                     } else if (longFired) {
                         longFired = false
+                        lc()
                         true
                     } else {
                         false
@@ -399,6 +399,53 @@ fun AppLogo(modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp =
                 letterSpacing = (height.value * 0.08f).sp,
                 lineHeight = (height.value * 0.3f).sp,
             )
+        }
+    }
+}
+
+// ------------------------------------------------------------------ context menu
+
+data class MenuAction(val label: String, val onClick: () -> Unit)
+
+/** Centered option list (TiviMate-style long-press menu). */
+@Composable
+fun ContextMenu(title: String, actions: List<MenuAction>, onDismiss: () -> Unit) {
+    val fr = remember { FocusRequester() }
+    BackHandler { onDismiss() }
+    LaunchedEffect(Unit) { fr.focusSoon() }
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .width(420.dp)
+                .background(Palette.panel2, RoundedCornerShape(12.dp))
+                .padding(20.dp),
+        ) {
+            Text(
+                title,
+                color = Palette.text,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 14.dp),
+            )
+            actions.forEachIndexed { i, a ->
+                TvRow(
+                    modifier = Modifier.fillMaxWidth().height(48.dp).padding(bottom = 4.dp),
+                    focusRequester = if (i == 0) fr else null,
+                    onClick = {
+                        onDismiss()
+                        a.onClick()
+                    },
+                ) { f ->
+                    Text(
+                        a.label,
+                        color = if (f) Color.White else Palette.text,
+                        fontSize = 16.sp,
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                    )
+                }
+            }
         }
     }
 }

@@ -49,6 +49,8 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit, onLanguageChanged: () 
         LockedGroupsScreen(vm, onClose = { sub = 0 })
     } else if (sub == 2) {
         LogScreen(onClose = { sub = 0 })
+    } else if (sub == 3) {
+        AboutScreen(vm, onClose = { sub = 0 })
     } else {
         SettingsList(
             vm = vm,
@@ -57,6 +59,7 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit, onLanguageChanged: () 
             onNewPin = { newPin = true },
             onLockedGroups = { sub = 1 },
             onLog = { sub = 2 },
+            onAbout = { sub = 3 },
         )
     }
     if (newPin) {
@@ -124,6 +127,7 @@ private fun SettingsList(
     onNewPin: () -> Unit,
     onLockedGroups: () -> Unit,
     onLog: () -> Unit,
+    onAbout: () -> Unit,
 ) {
     val fr = remember { FocusRequester() }
     BackHandler { onClose() }
@@ -208,7 +212,7 @@ private fun SettingsList(
                 },
             )
             SettingRow(stringResource(R.string.set_log), "", onNext = onLog)
-            SettingRow(stringResource(R.string.set_about), BuildConfig.VERSION_NAME, onNext = {})
+            SettingRow(stringResource(R.string.set_about), BuildConfig.VERSION_NAME, onNext = onAbout)
         }
     }
 }

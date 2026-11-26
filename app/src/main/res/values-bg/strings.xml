@@ -24,7 +24,7 @@
     <string name="not_started">Предаването още не е започнало</string>
     <string name="no_archive">Няма архив за това предаване</string>
     <string name="playback_error">Грешка при възпроизвеждане</string>
-    <string name="hint_menu">Натиснете „Назад“ за менюто</string>
+    <string name="hint_menu">Задръжте „Назад“ (или MENU) за менюто</string>
 
     <string name="loading_playlist">Зареждане на плейлистата…</string>
     <string name="loading_epg">Обновяване на ТВ програмата…</string>
@@ -79,14 +79,14 @@
     <string name="buffer_small">Малък (бърз старт)</string>
     <string name="buffer_normal">Нормален</string>
     <string name="buffer_large">Голям (нестабилна мрежа)</string>
-    <string name="set_invert">Бутон нагоре = следващ канал</string>
+    <string name="set_invert">Обърнато превключване ▲/▼</string>
     <string name="set_autoplay">Пускай последния канал при старт</string>
     <string name="set_epg_shift">Отместване на ТВ програмата</string>
     <string name="hours_short">%1$+d ч</string>
     <string name="set_epg_update">Обнови ТВ програмата сега</string>
     <string name="set_pin">Родителски PIN</string>
     <string name="set_locked">Заключени групи</string>
-    <string name="set_about">Версия</string>
+    <string name="set_about">Относно</string>
     <string name="on">Вкл.</string>
     <string name="off">Изкл.</string>
 
@@ -103,4 +103,37 @@
     <string name="set_log">Дневник (лог)</string>
     <string name="log_clear">Изчисти</string>
     <string name="log_file">Файл: %1$s</string>
+    <string name="fav_add">Добави в любими</string>
+    <string name="fav_remove">Премахни от любими</string>
+    <string name="back_to_live">Към живо</string>
+    <string name="from_start">Гледай от началото</string>
+    <string name="audio_track">Аудио</string>
+    <string name="subtitles">Субтитри</string>
+    <string name="menu_title">Меню</string>
+    <string name="no_tracks">Няма налични писти</string>
+    <string name="action_play">Пусни</string>
+    <string name="action_watch_archive">Гледай</string>
+    <string name="lock_group">Заключи групата</string>
+    <string name="unlock_group">Отключи групата</string>
+    <string name="about_tagline">Безплатен IPTV плеър за Android TV. Приложението не съдържа канали – добавяте собствена M3U плейлиста или Xtream Codes акаунт.</string>
+    <string name="about_version">Версия</string>
+    <string name="about_device">Устройство</string>
+    <string name="about_screen">Екран</string>
+    <string name="about_playlist">Плейлиста</string>
+    <string name="about_log">Лог файл</string>
+    <string name="about_controls_title">Дистанционно</string>
+    <string name="about_controls">OK – бързо меню: последни канали, аудио, субтитри, мащаб\nЗадържане на OK – действия · върху канал: опции\n▲ / ▼, CH+ / CH− – следващ / предишен канал\n◄ – списък с канали (◄ пак – групи)\n► – предишно гледан канал\n◄ / ► в архив – −30 с / +30 с\n0–9 – канал по номер\nНазад – ТВ програма · задържане на Назад – цял екран / меню\nMENU – главно меню · GUIDE – ТВ програма · INFO – инфо лента</string>
+    <string name="about_licenses_title">Компоненти с отворен код</string>
+    <string name="about_licenses">AndroidX Media3 (ExoPlayer), Jetpack Compose, OkHttp, Coil, ZXing – Apache License 2.0\nШрифт Poppins (банер) – SIL Open Font License 1.1</string>
+    <string name="about_feedback">Обратна връзка</string>
+    <string name="fb_bug">Докладвай проблем</string>
+    <string name="fb_idea">Предложи подобрение</string>
+    <string name="fb_contact">Пиши на автора</string>
+    <string name="fb_scan">Сканирайте кода с телефона – ще се подготви имейл с данни за устройството и последните редове от лога. Или пишете на:</string>
+    <string name="fb_open_mail">Отвори имейл приложение (пълен лог)</string>
+    <string name="fb_no_mail_app">Няма имейл приложение на устройството – сканирайте QR кода</string>
+    <string name="fb_not_configured">В тази версия не е зададен адрес за контакт.</string>
+    <string name="fb_close">Затвори</string>
+    <string name="fb_bug_template">Какво се случи:\n\nКакво очаквахте:\n\nКанал / час:</string>
+    <string name="fb_idea_template">Моето предложение:</string>
 </resources>

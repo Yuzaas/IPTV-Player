@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,7 +52,7 @@ import com.yuzaas.iptvplayer.data.Channel
 import com.yuzaas.iptvplayer.data.Programme
 import kotlinx.coroutines.delay
 
-enum class Panel { NONE, CHANNELS, GROUPS, GUIDE, MENU, PLAYLISTS, SETTINGS, SEARCH }
+enum class Panel { NONE, QUICK, QUICK_ACTIONS, CHANNELS, GROUPS, GUIDE, MENU, PLAYLISTS, SETTINGS, SEARCH }
 
 @Composable
 fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Unit) {
@@ -59,6 +60,8 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
     var infoTrigger by remember { mutableIntStateOf(0) }
     var infoVisible by remember { mutableStateOf(false) }
     var digits by remember { mutableStateOf("") }
+    var okLong by remember { mutableStateOf(false) }
+    var backLong by remember { mutableStateOf(false) }
     val rootFr = remember { FocusRequester() }
     val current = vm.current
     val archive = vm.archive
@@ -84,11 +87,33 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
         if (panel == Panel.NONE && vm.pinPrompt == null) rootFr.focusSoon()
     }
 
+    // TiviMate: Back while watching opens the TV guide
     BackHandler(enabled = panel == Panel.NONE && vm.pinPrompt == null) {
-        if (infoVisible) infoVisible = false else panel = Panel.MENU
+        if (infoVisible) infoVisible = false else panel = Panel.GUIDE
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            // Long Back anywhere: straight back to full-screen TV (or the menu if already there)
+            .onPreviewKeyEvent { e ->
+                if (e.code() != AKey.KEYCODE_BACK || vm.pinPrompt != null) {
+                    false
+                } else if (e.isDown() && e.nativeKeyEvent.repeatCount > 0) {
+                    if (!backLong) {
+                        backLong = true
+                        panel = if (panel == Panel.NONE) Panel.MENU else Panel.NONE
+                    }
+                    true
+                } else if (!e.isDown() && backLong) {
+                    backLong = false
+                    true
+                } else {
+                    false
+                }
+            },
+    ) {
         PlayerSurface(vm)
 
         // Invisible key catcher for the full-screen player
@@ -96,15 +121,25 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
             Modifier
                 .fillMaxSize()
                 .onKeyEvent { e ->
+                    // OK opens on key-up so the release doesn't click the item that gets focus
+                    if (e.isOk()) {
+                        if (e.isDown()) {
+                            if (e.nativeKeyEvent.repeatCount > 0) okLong = true
+                        } else {
+                            panel = if (okLong) Panel.QUICK_ACTIONS else Panel.QUICK
+                            okLong = false
+                        }
+                        return@onKeyEvent true
+                    }
                     if (!e.isDown()) return@onKeyEvent false
                     val archiveMode = vm.archive != null
                     when (e.code()) {
                         AKey.KEYCODE_DPAD_UP -> {
-                            vm.zap(if (vm.invertZap) 1 else -1)
+                            vm.zap(if (vm.invertZap) -1 else 1)
                             true
                         }
                         AKey.KEYCODE_DPAD_DOWN -> {
-                            vm.zap(if (vm.invertZap) -1 else 1)
+                            vm.zap(if (vm.invertZap) 1 else -1)
                             true
                         }
                         AKey.KEYCODE_CHANNEL_UP -> {
@@ -115,17 +150,17 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
                             vm.zap(-1)
                             true
                         }
-                        AKey.KEYCODE_DPAD_CENTER, AKey.KEYCODE_ENTER, AKey.KEYCODE_NUMPAD_ENTER -> {
-                            panel = Panel.CHANNELS
-                            true
-                        }
                         AKey.KEYCODE_DPAD_LEFT -> {
-                            if (archiveMode) vm.ctl.seekBy(-30_000) else panel = Panel.GROUPS
+                            if (archiveMode) vm.ctl.seekBy(-30_000) else panel = Panel.CHANNELS
                             true
                         }
                         AKey.KEYCODE_DPAD_RIGHT -> {
-                            if (archiveMode) vm.ctl.seekBy(30_000)
-                            infoTrigger++
+                            if (archiveMode) {
+                                vm.ctl.seekBy(30_000)
+                                infoTrigger++
+                            } else {
+                                vm.previousChannel()
+                            }
                             true
                         }
                         AKey.KEYCODE_MENU -> {
@@ -184,6 +219,12 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
         }
 
         when (panel) {
+            Panel.QUICK, Panel.QUICK_ACTIONS -> QuickBar(
+                vm = vm,
+                startWithActions = panel == Panel.QUICK_ACTIONS,
+                onClose = { panel = Panel.NONE },
+                onOpen = { panel = it },
+            )
             Panel.CHANNELS, Panel.GROUPS -> ChannelsOverlay(
                 vm = vm,
                 startWithGroups = panel == Panel.GROUPS,

@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +60,8 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
     var targetIdx by remember { mutableIntStateOf(-1) }
     var focusToken by remember { mutableIntStateOf(0) }
     val now by rememberNow(30_000)
+    var menuFor by remember { mutableStateOf<Channel?>(null) }
+    val scope = rememberCoroutineScope()
 
     BackHandler {
         if (showGroups && list.isNotEmpty()) {
@@ -80,6 +84,7 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
         itemFr.focusSoon()
     }
 
+    Box(Modifier.fillMaxSize()) {
     Row(Modifier.fillMaxSize()) {
         if (showGroups) {
             GroupsColumn(
@@ -147,7 +152,7 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
                         isCurrent = ch.id == vm.current?.id,
                         focusRequester = if (i == targetIdx) itemFr else null,
                         onFocus = { focused = ch },
-                        onLong = { vm.toggleFavorite(ch) },
+                        onLong = { menuFor = ch },
                         onClick = {
                             if (ch.id == vm.current?.id && vm.archive == null) {
                                 onClose()
@@ -162,6 +167,57 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
         }
         DetailPane(vm, focused, now, Modifier.weight(1f))
     }
+    val m = menuFor
+    if (m != null) {
+        ChannelContextMenu(
+            vm = vm,
+            ch = m,
+            onPlay = {
+                vm.play(m, group)
+                onClose()
+            },
+            onDismiss = {
+                menuFor = null
+                val idx = list.indexOfFirst { it.id == m.id }
+                if (idx >= 0) {
+                    targetIdx = idx
+                    scope.launch { itemFr.focusSoon() }
+                }
+            },
+            onArchive = onClose,
+        )
+    }
+    }
+}
+
+/** Long-press menu for a channel (list and TV guide). */
+@Composable
+fun ChannelContextMenu(
+    vm: AppViewModel,
+    ch: Channel,
+    onPlay: () -> Unit,
+    onDismiss: () -> Unit,
+    onArchive: () -> Unit,
+    extra: List<MenuAction> = emptyList(),
+) {
+    val actions = ArrayList<MenuAction>()
+    actions += MenuAction(stringResource(R.string.action_play), onPlay)
+    actions += extra
+    if (ch.hasArchive) {
+        actions += MenuAction(stringResource(R.string.from_start)) {
+            vm.watchFromStart(ch)
+            onArchive()
+        }
+    }
+    actions += MenuAction(stringResource(if (vm.isFavorite(ch)) R.string.fav_remove else R.string.fav_add)) {
+        vm.toggleFavorite(ch)
+    }
+    val lockLabel = stringResource(if (vm.isLockedGroup(ch.group)) R.string.unlock_group else R.string.lock_group)
+    val needPin = stringResource(R.string.pin_required_first)
+    actions += MenuAction("$lockLabel: ${groupLabel(ch.group)}") {
+        if (!vm.pinSet) vm.showToast(needPin) else vm.requirePin { vm.toggleLock(ch.group) }
+    }
+    ContextMenu(title = "${ch.number}  ${ch.name}", actions = actions, onDismiss = onDismiss)
 }
 
 @Composable
