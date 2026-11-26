@@ -58,6 +58,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
 import com.yuzaas.iptvplayer.G_ALL
 import com.yuzaas.iptvplayer.G_FAV
@@ -370,6 +372,35 @@ fun PanelTitle(text: String, modifier: Modifier = Modifier) {
         fontWeight = FontWeight.SemiBold,
         modifier = modifier.padding(bottom = 12.dp),
     )
+}
+
+/** Brand logo: mark + "IPTV / PLAYER" wordmark. */
+@Composable
+fun AppLogo(modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 40.dp) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painter = painterResource(R.drawable.logo_mark),
+            contentDescription = null,
+            modifier = Modifier.height(height).width(height * 62f / 52f),
+        )
+        Spacer(Modifier.width(height * 0.3f))
+        Column {
+            Text(
+                "IPTV",
+                color = Color.White,
+                fontSize = (height.value * 0.5f).sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = (height.value * 0.52f).sp,
+            )
+            Text(
+                "PLAYER",
+                color = Color(0xFF7FB3FF),
+                fontSize = (height.value * 0.26f).sp,
+                letterSpacing = (height.value * 0.08f).sp,
+                lineHeight = (height.value * 0.3f).sp,
+            )
+        }
+    }
 }
 
 // ------------------------------------------------------------------ PIN

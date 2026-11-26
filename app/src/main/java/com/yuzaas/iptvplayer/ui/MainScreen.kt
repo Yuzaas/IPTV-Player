@@ -432,7 +432,8 @@ private fun MenuPanel(onSelect: (Panel) -> Unit, onExit: () -> Unit, onClose: ()
                 .background(Palette.panel)
                 .padding(24.dp),
         ) {
-            Text(stringResource(R.string.app_name), color = LocalAccent.current, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            AppLogo(height = 40.dp)
+            Spacer(Modifier.height(12.dp))
             Text(Fmt.hm(now) + "   " + Fmt.day(now), color = Palette.sub, fontSize = 14.sp)
             Spacer(Modifier.height(28.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

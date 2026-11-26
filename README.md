@@ -1,5 +1,7 @@
 # IPTV Player (Android TV)
 
+<p><img src="branding/banner.png" width="480" alt="IPTV Player"> <img src="branding/icon.png" width="120" alt="icon"></p>
+
 Безплатен IPTV плеър за Android TV боксове, с интерфейс в стила на TiviMate. Управлява се изцяло с дистанционно.
 Free IPTV player for Android TV boxes with a TiviMate-style, remote-friendly UI. *(English below.)*
 
@@ -52,3 +54,7 @@ Free IPTV player for Android TV boxes with a TiviMate-style, remote-friendly UI.
 Features: M3U and Xtream Codes playlists, XMLTV EPG (gz, multiple sources), TiviMate-like channel overlay and EPG grid, catch-up (default/append/shift/flussonic/Xtream), favorites, recently watched, search, parental PIN with locked groups, number zapping, Bulgarian/English UI, accent themes.
 
 Download the APK from **Actions → Build APK → Artifacts** (or **Releases** for tagged builds).
+
+## Branding
+
+`branding/` съдържа изходните SVG файлове (`icon.svg`, `banner.svg`). Android ресурсите са в `res/drawable*`, `res/mipmap*`. Шрифт на банера: Poppins (OFL).

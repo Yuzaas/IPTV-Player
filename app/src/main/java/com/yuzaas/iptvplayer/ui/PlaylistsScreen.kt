@@ -75,6 +75,9 @@ private fun PlaylistList(vm: AppViewModel, onClose: () -> Unit, onAdd: () -> Uni
                 .verticalScroll(rememberScrollState())
                 .padding(top = 36.dp, bottom = 36.dp),
         ) {
+            if (vm.playlists.isEmpty()) {
+                AppLogo(height = 64.dp, modifier = Modifier.padding(bottom = 28.dp))
+            }
             PanelTitle(stringResource(R.string.playlists_title))
             if (vm.playlists.isEmpty()) {
                 Text(
