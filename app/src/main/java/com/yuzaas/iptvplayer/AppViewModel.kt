@@ -1,0 +1,414 @@
+package com.yuzaas.iptvplayer
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.yuzaas.iptvplayer.data.Catchup
+import com.yuzaas.iptvplayer.data.Channel
+import com.yuzaas.iptvplayer.data.Http
+import com.yuzaas.iptvplayer.data.Playlist
+import com.yuzaas.iptvplayer.data.Prefs
+import com.yuzaas.iptvplayer.data.Programme
+import com.yuzaas.iptvplayer.data.Repository
+import com.yuzaas.iptvplayer.player.PlayerController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+const val G_FAV = "\u0001fav"
+const val G_RECENT = "\u0001recent"
+const val G_ALL = "\u0001all"
+
+data class ToastMsg(val text: String, val id: Long = System.nanoTime())
+data class ArchiveInfo(val channel: Channel, val programme: Programme)
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+
+    val prefs = Prefs(app)
+    val repo = Repository(app, prefs)
+    val ctl = PlayerController(app, prefs.buffer)
+
+    var playlists by mutableStateOf(prefs.playlists())
+        private set
+    var active by mutableStateOf<Playlist?>(null)
+        private set
+    var channels by mutableStateOf<List<Channel>>(emptyList())
+        private set
+    var groups by mutableStateOf<List<String>>(emptyList())
+        private set
+    var favorites by mutableStateOf<List<String>>(emptyList())
+        private set
+    var recent by mutableStateOf<List<String>>(emptyList())
+        private set
+    var locked by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var loading by mutableStateOf(false)
+        private set
+    var epgLoading by mutableStateOf(false)
+        private set
+    var epgVersion by mutableIntStateOf(0)
+        private set
+    var current by mutableStateOf<Channel?>(null)
+        private set
+    var currentGroup by mutableStateOf(G_ALL)
+        private set
+    var archive by mutableStateOf<ArchiveInfo?>(null)
+        private set
+    var toast by mutableStateOf<ToastMsg?>(null)
+        private set
+    var pinPrompt by mutableStateOf<(() -> Unit)?>(null)
+        private set
+
+    // settings mirrored as state
+    var accent by mutableIntStateOf(prefs.accent)
+        private set
+    var resize by mutableIntStateOf(prefs.resize)
+        private set
+    var bufferMode by mutableIntStateOf(prefs.buffer)
+        private set
+    var invertZap by mutableStateOf(prefs.invertZap)
+        private set
+    var autoplay by mutableStateOf(prefs.autoplay)
+        private set
+    var epgShift by mutableIntStateOf(prefs.epgShift)
+        private set
+    var pinSet by mutableStateOf(prefs.pin.isNotEmpty())
+        private set
+    val language: String get() = prefs.language
+
+    private var unlocked = false
+    private var epgMap: Map<String, String> = emptyMap()
+    private var byId: Map<String, Channel> = emptyMap()
+    private var loadJob: Job? = null
+
+    init {
+        val pl = playlists.firstOrNull { it.id == prefs.activeId } ?: playlists.firstOrNull()
+        if (pl != null) activate(pl.id, force = false)
+    }
+
+    private fun str(id: Int, vararg args: Any): String =
+        LocaleHelper.wrap(getApplication(), prefs.language).getString(id, *args)
+
+    fun showToast(text: String) {
+        toast = ToastMsg(text)
+    }
+
+    fun showToast(id: Int, vararg args: Any) = showToast(str(id, *args))
+
+    fun clearToast(id: Long) {
+        if (toast?.id == id) toast = null
+    }
+
+    // ---------------------------------------------------------------- playlists
+
+    fun activate(id: String, force: Boolean) {
+        val pl = playlists.firstOrNull { it.id == id } ?: return
+        if (active?.id != pl.id) {
+            ctl.stop()
+            current = null
+            archive = null
+            channels = emptyList()
+            groups = emptyList()
+            epgMap = emptyMap()
+            currentGroup = G_ALL
+        }
+        active = pl
+        prefs.activeId = pl.id
+        favorites = prefs.favorites(pl.id)
+        recent = prefs.recent(pl.id)
+        locked = prefs.locked(pl.id)
+        load(pl, force, autoplayAfter = current == null)
+    }
+
+    private fun load(pl: Playlist, force: Boolean, autoplayAfter: Boolean) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            loading = true
+            try {
+                val list = repo.channels(pl, force)
+                if (active?.id != pl.id) return@launch
+                channels = list
+                byId = list.associateBy { it.id }
+                val gs = LinkedHashSet<String>()
+                list.forEach { gs += it.group }
+                groups = gs.toList()
+                epgMap = withContext(Dispatchers.IO) { repo.epgMap(pl.id, list) }
+                epgVersion++
+                if (autoplayAfter && current == null && prefs.autoplay) {
+                    val last = byId[prefs.lastChannel(pl.id)]
+                    val target = last ?: list.firstOrNull { it.group !in locked }
+                    if (target != null && target.group !in locked) play(target, G_ALL)
+                }
+            } catch (e: Exception) {
+                showToast(R.string.error_load, e.message ?: e.javaClass.simpleName)
+            } finally {
+                loading = false
+            }
+            updateEpg(pl, force)
+        }
+    }
+
+    private suspend fun updateEpg(pl: Playlist, force: Boolean) {
+        epgLoading = true
+        try {
+            val n = repo.updateEpg(pl, force)
+            if (n >= 0) {
+                epgMap = withContext(Dispatchers.IO) { repo.epgMap(pl.id, channels) }
+                epgVersion++
+                if (force) showToast(R.string.epg_updated, n)
+            } else if (n == -2 && force) {
+                showToast(R.string.epg_none)
+            }
+        } catch (e: Exception) {
+            showToast(R.string.error_epg, e.message ?: e.javaClass.simpleName)
+        } finally {
+            epgLoading = false
+        }
+    }
+
+    fun refreshEpg() {
+        val pl = active ?: return
+        viewModelScope.launch { updateEpg(pl, force = true) }
+    }
+
+    fun refreshActive() {
+        val pl = active ?: return
+        load(pl, force = true, autoplayAfter = false)
+    }
+
+    fun savePlaylist(p: Playlist) {
+        val l = playlists.toMutableList()
+        val i = l.indexOfFirst { it.id == p.id }
+        if (i >= 0) l[i] = p else l.add(p)
+        playlists = l
+        prefs.savePlaylists(l)
+        if (i >= 0 && active?.id == p.id) {
+            active = p
+            load(p, force = true, autoplayAfter = false)
+        } else if (i < 0) {
+            activate(p.id, force = true)
+        }
+    }
+
+    fun deletePlaylist(id: String) {
+        val l = playlists.filter { it.id != id }
+        playlists = l
+        prefs.savePlaylists(l)
+        val wasActive = active?.id == id
+        repo.deletePlaylistData(id)
+        if (wasActive) {
+            ctl.stop()
+            active = null
+            current = null
+            archive = null
+            channels = emptyList()
+            groups = emptyList()
+            epgMap = emptyMap()
+            l.firstOrNull()?.let { activate(it.id, force = false) }
+        }
+    }
+
+    // ---------------------------------------------------------------- channels
+
+    fun channelsIn(group: String): List<Channel> = when (group) {
+        G_ALL -> channels
+        G_FAV -> favorites.mapNotNull { byId[it] }
+        G_RECENT -> recent.mapNotNull { byId[it] }
+        else -> channels.filter { it.group == group }
+    }
+
+    fun isFavorite(ch: Channel) = ch.id in favorites
+    fun isLockedGroup(g: String) = g in locked
+
+    fun toggleFavorite(ch: Channel) {
+        val pl = active ?: return
+        val l = favorites.toMutableList()
+        val added = if (l.remove(ch.id)) false else {
+            l.add(ch.id)
+            true
+        }
+        favorites = l
+        prefs.saveFavorites(pl.id, l)
+        showToast(if (added) R.string.fav_added else R.string.fav_removed)
+    }
+
+    private fun uaFor(ch: Channel): String {
+        val pl = active
+        return ch.userAgent.ifBlank { pl?.userAgent?.ifBlank { null } ?: Http.DEFAULT_UA }
+    }
+
+    fun play(ch: Channel, group: String = currentGroup) {
+        withGroupPin(ch.group) {
+            currentGroup = group
+            current = ch
+            archive = null
+            ctl.play(ch.url, uaFor(ch), ch.referrer, live = true)
+            val pl = active
+            if (pl != null) {
+                prefs.saveLastChannel(pl.id, ch.id)
+                val r = recent.toMutableList()
+                r.remove(ch.id)
+                r.add(0, ch.id)
+                while (r.size > 30) r.removeAt(r.size - 1)
+                recent = r
+                prefs.saveRecent(pl.id, r)
+            }
+        }
+    }
+
+    fun playArchive(ch: Channel, p: Programme) {
+        val now = System.currentTimeMillis()
+        val url = Catchup.url(ch, repo.unshift(p.start), repo.unshift(p.stop), now)
+        if (url == null) {
+            showToast(R.string.no_archive)
+            return
+        }
+        withGroupPin(ch.group) {
+            current = ch
+            archive = ArchiveInfo(ch, p)
+            ctl.play(url, uaFor(ch), ch.referrer, live = false)
+        }
+    }
+
+    fun canPlayArchive(ch: Channel, p: Programme, now: Long): Boolean =
+        ch.hasArchive && p.start < now && now - p.start <= ch.catchupDays * 24 * 3600_000L
+
+    fun zap(delta: Int) {
+        val list = channelsIn(currentGroup).ifEmpty { channels }
+        if (list.isEmpty()) return
+        val idx = list.indexOfFirst { it.id == current?.id }
+        val next = if (idx < 0) list.first() else list[(idx + delta).mod(list.size)]
+        play(next, currentGroup)
+    }
+
+    fun playNumber(n: Int) {
+        val ch = channels.firstOrNull { it.number == n }
+        if (ch != null) play(ch, G_ALL) else showToast(R.string.not_available)
+    }
+
+    fun previousChannel() {
+        val prev = recent.getOrNull(1)?.let { byId[it] } ?: return
+        play(prev, currentGroup)
+    }
+
+    fun hasEpg(ch: Channel) = epgMap.containsKey(ch.id)
+
+    suspend fun programmes(ch: Channel, from: Long, to: Long): List<Programme> {
+        val pl = active ?: return emptyList()
+        val id = epgMap[ch.id] ?: return emptyList()
+        return withContext(Dispatchers.IO) {
+            try {
+                repo.programmes(pl.id, id, from, to)
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+    }
+
+    suspend fun nowNext(ch: Channel): Pair<Programme?, Programme?> {
+        val now = System.currentTimeMillis()
+        val l = programmes(ch, now, now + 12 * 3600_000L)
+        val cur = l.firstOrNull { it.isLive(now) }
+        val next = l.firstOrNull { it.start >= (cur?.stop ?: now) }
+        return Pair(cur, next)
+    }
+
+    // ---------------------------------------------------------------- PIN
+
+    fun requirePin(action: () -> Unit) {
+        if (prefs.pin.isEmpty()) action() else pinPrompt = action
+    }
+
+    private fun withGroupPin(group: String, action: () -> Unit) {
+        if (group in locked && !unlocked && prefs.pin.isNotEmpty()) {
+            pinPrompt = {
+                unlocked = true
+                action()
+            }
+        } else {
+            action()
+        }
+    }
+
+    fun openGroup(group: String, action: () -> Unit) = withGroupPin(group, action)
+
+    fun submitPin(pin: String?) {
+        val a = pinPrompt
+        pinPrompt = null
+        if (pin == null || a == null) return
+        if (pin == prefs.pin) {
+            unlocked = true
+            a()
+        } else {
+            showToast(R.string.pin_wrong)
+        }
+    }
+
+    fun changePin(pin: String) {
+        prefs.pin = pin
+        pinSet = pin.isNotEmpty()
+        unlocked = false
+        showToast(if (pin.isEmpty()) R.string.pin_removed else R.string.pin_set_done)
+    }
+
+    fun toggleLock(group: String) {
+        val pl = active ?: return
+        val s = locked.toMutableSet()
+        if (!s.remove(group)) s.add(group)
+        locked = s
+        prefs.saveLocked(pl.id, s)
+    }
+
+    // ---------------------------------------------------------------- settings
+
+    fun changeAccent(i: Int) {
+        prefs.accent = i
+        accent = i
+    }
+
+    fun changeResize(i: Int) {
+        prefs.resize = i
+        resize = i
+    }
+
+    fun changeBuffer(i: Int) {
+        prefs.buffer = i
+        bufferMode = i
+        ctl.rebuild(i)
+    }
+
+    fun changeInvertZap(v: Boolean) {
+        prefs.invertZap = v
+        invertZap = v
+    }
+
+    fun changeAutoplay(v: Boolean) {
+        prefs.autoplay = v
+        autoplay = v
+    }
+
+    fun changeEpgShift(h: Int) {
+        prefs.epgShift = h
+        epgShift = h
+        epgVersion++
+    }
+
+    fun changeLanguage(lang: String) {
+        prefs.language = lang
+    }
+
+    // ---------------------------------------------------------------- lifecycle
+
+    fun onBackground() = ctl.stop()
+    fun onForeground() = ctl.resume()
+
+    override fun onCleared() {
+        ctl.release()
+        super.onCleared()
+    }
+}

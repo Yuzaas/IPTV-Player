@@ -1,0 +1,52 @@
+# IPTV Player (Android TV)
+
+Безплатен IPTV плеър за Android TV боксове, с интерфейс в стила на TiviMate. Управлява се изцяло с дистанционно.
+Free IPTV player for Android TV boxes with a TiviMate-style, remote-friendly UI. *(English below.)*
+
+> Приложението е **само плеър**: не съдържа и не предоставя канали. Потребителят въвежда собствен M3U линк или Xtream Codes акаунт.
+
+## Функции
+
+- Плейлисти **M3U/M3U8** (URL) и **Xtream Codes API**. Поддържа няколко плейлисти и превключване между тях.
+- **EPG (XMLTV)**: `.xml` и `.gz`, няколко източника, разделени със запетая. Взема и `url-tvg` от M3U. Данните се кешират в SQLite.
+- Списък с канали над картината: групи, лога, текущо предаване, прогрес.
+- **ТВ програма** (EPG решетка), прозорец от 2 часа, навигация назад до 7 дни.
+- **Архив (catch-up)**: `default`, `append`, `shift`, `flussonic` и Xtream `timeshift`.
+- Любими (дълго OK или бутон MENU), последно гледани, търсене.
+- Родителски PIN и заключени групи.
+- Директен избор на канал с цифрите на дистанционното, зап с ▲/▼ и CH+/CH−.
+- Хардуерно декодиране (Media3/ExoPlayer), HLS и MPEG-TS, автоматично повторно свързване.
+- Интерфейс на **български** и **английски**, цветови акценти (основа за бъдещи скинове).
+
+## Управление
+
+| Бутон | Действие |
+|---|---|
+| OK | Списък с канали |
+| ◄ | Групи (в архив: −30 сек) |
+| ► | Инфо лента (в архив: +30 сек) |
+| ▲ / ▼, CH± | Предишен / следващ канал |
+| 0–9 | Избор на канал по номер |
+| Назад | Главно меню |
+| Дълго OK / MENU върху канал | Добавяне/премахване от любими |
+| GUIDE | ТВ програма |
+
+## Инсталиране
+
+1. Отворете **Actions → Build APK → последното успешно изпълнение → Artifacts** и изтеглете `IPTVPlayer-apk`.
+   Ако има tag `v*`, APK-то е и в **Releases**.
+2. Инсталирайте го на бокса с Downloader, флашка или `adb install IPTVPlayer-*.apk`.
+
+## Компилиране
+
+Компилира се автоматично в GitHub Actions при всеки push. Локално: Android Studio (JDK 17) или `./gradlew assembleRelease`.
+
+Технологии: Kotlin, Jetpack Compose, Media3 1.5, OkHttp, Coil. Минимална версия: Android 7.0 (API 24).
+
+---
+
+## English
+
+Features: M3U and Xtream Codes playlists, XMLTV EPG (gz, multiple sources), TiviMate-like channel overlay and EPG grid, catch-up (default/append/shift/flussonic/Xtream), favorites, recently watched, search, parental PIN with locked groups, number zapping, Bulgarian/English UI, accent themes.
+
+Download the APK from **Actions → Build APK → Artifacts** (or **Releases** for tagged builds).

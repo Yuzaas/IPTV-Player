@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IPTV Player</string>
+
+    <string name="menu_guide">TV guide</string>
+    <string name="menu_channels">Channels</string>
+    <string name="menu_search">Search</string>
+    <string name="menu_playlists">Playlists</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_exit">Exit</string>
+
+    <string name="groups">Groups</string>
+    <string name="group_favorites">Favorites</string>
+    <string name="group_recent">Recently watched</string>
+    <string name="group_all">All channels</string>
+    <string name="group_none">Uncategorized</string>
+    <string name="list_empty">The list is empty</string>
+
+    <string name="no_programme">No information</string>
+    <string name="next_prefix">Next: %1$s</string>
+    <string name="archive_days">Archive: %1$d days</string>
+    <string name="archive_badge">ARCHIVE</string>
+    <string name="not_available">Not available</string>
+    <string name="not_started">This programme has not started yet</string>
+    <string name="no_archive">No archive for this programme</string>
+    <string name="playback_error">Playback error</string>
+    <string name="hint_menu">Press Back to open the menu</string>
+
+    <string name="loading_playlist">Loading playlist…</string>
+    <string name="loading_epg">Updating TV guide…</string>
+    <string name="error_load">Failed to load playlist: %1$s</string>
+    <string name="error_epg">TV guide update failed: %1$s</string>
+    <string name="epg_updated">TV guide updated: %1$d programmes</string>
+    <string name="epg_none">No TV guide source for this playlist</string>
+
+    <string name="fav_added">Added to favorites</string>
+    <string name="fav_removed">Removed from favorites</string>
+
+    <string name="pin_enter">Enter PIN</string>
+    <string name="pin_new">Set a new 4-digit PIN</string>
+    <string name="pin_wrong">Wrong PIN</string>
+    <string name="pin_set_done">PIN set</string>
+    <string name="pin_removed">PIN removed</string>
+    <string name="pin_required_first">Set a parental PIN first</string>
+
+    <string name="playlists_title">Playlists</string>
+    <string name="playlist_empty_hint">Add an M3U link or an Xtream Codes account to start.</string>
+    <string name="playlist_add">Add playlist</string>
+    <string name="playlist_edit">Edit</string>
+    <string name="playlist_delete">Delete</string>
+    <string name="playlist_refresh">Refresh</string>
+    <string name="playlist_channels">%1$d channels</string>
+    <string name="confirm">Confirm?</string>
+
+    <string name="form_type">Type</string>
+    <string name="form_m3u">M3U link</string>
+    <string name="form_xtream">Xtream Codes</string>
+    <string name="form_name">Name</string>
+    <string name="form_url">Playlist URL</string>
+    <string name="form_server">Server (http://host:port)</string>
+    <string name="form_user">Username</string>
+    <string name="form_pass">Password</string>
+    <string name="form_format">Stream format</string>
+    <string name="form_epg">EPG URL (optional, XMLTV, .xml or .gz)</string>
+    <string name="form_ua">User-Agent (optional)</string>
+    <string name="form_save">Save</string>
+    <string name="form_cancel">Cancel</string>
+    <string name="form_required">Fill in the required fields</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="set_language">Language</string>
+    <string name="lang_system">System</string>
+    <string name="set_theme">Accent color</string>
+    <string name="set_scale">Video scaling</string>
+    <string name="scale_fit">Fit</string>
+    <string name="scale_zoom">Zoom</string>
+    <string name="scale_fill">Stretch</string>
+    <string name="set_buffer">Buffer</string>
+    <string name="buffer_small">Small (fast start)</string>
+    <string name="buffer_normal">Normal</string>
+    <string name="buffer_large">Large (unstable network)</string>
+    <string name="set_invert">Up button = next channel</string>
+    <string name="set_autoplay">Play last channel on start</string>
+    <string name="set_epg_shift">TV guide time shift</string>
+    <string name="hours_short">%1$+d h</string>
+    <string name="set_epg_update">Update TV guide now</string>
+    <string name="set_pin">Parental PIN</string>
+    <string name="set_locked">Locked groups</string>
+    <string name="set_about">Version</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+
+    <string name="accent_blue">Blue</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_purple">Purple</string>
+    <string name="accent_red">Red</string>
+    <string name="accent_green">Green</string>
+
+    <string name="search_title">Search channels</string>
+    <string name="search_hint">Channel name (OK to type)</string>
+    <string name="search_empty">Nothing found</string>
+</resources>

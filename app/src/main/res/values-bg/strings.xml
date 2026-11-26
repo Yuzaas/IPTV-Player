@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IPTV Player</string>
+
+    <string name="menu_guide">ТВ програма</string>
+    <string name="menu_channels">Канали</string>
+    <string name="menu_search">Търсене</string>
+    <string name="menu_playlists">Плейлисти</string>
+    <string name="menu_settings">Настройки</string>
+    <string name="menu_exit">Изход</string>
+
+    <string name="groups">Групи</string>
+    <string name="group_favorites">Любими</string>
+    <string name="group_recent">Последно гледани</string>
+    <string name="group_all">Всички канали</string>
+    <string name="group_none">Без категория</string>
+    <string name="list_empty">Списъкът е празен</string>
+
+    <string name="no_programme">Няма информация</string>
+    <string name="next_prefix">Следва: %1$s</string>
+    <string name="archive_days">Архив: %1$d дни</string>
+    <string name="archive_badge">АРХИВ</string>
+    <string name="not_available">Не е налично</string>
+    <string name="not_started">Предаването още не е започнало</string>
+    <string name="no_archive">Няма архив за това предаване</string>
+    <string name="playback_error">Грешка при възпроизвеждане</string>
+    <string name="hint_menu">Натиснете „Назад“ за менюто</string>
+
+    <string name="loading_playlist">Зареждане на плейлистата…</string>
+    <string name="loading_epg">Обновяване на ТВ програмата…</string>
+    <string name="error_load">Неуспешно зареждане на плейлистата: %1$s</string>
+    <string name="error_epg">Неуспешно обновяване на ТВ програмата: %1$s</string>
+    <string name="epg_updated">ТВ програмата е обновена: %1$d предавания</string>
+    <string name="epg_none">Няма източник на ТВ програма за тази плейлиста</string>
+
+    <string name="fav_added">Добавен в любими</string>
+    <string name="fav_removed">Премахнат от любими</string>
+
+    <string name="pin_enter">Въведете PIN</string>
+    <string name="pin_new">Задайте нов 4-цифрен PIN</string>
+    <string name="pin_wrong">Грешен PIN</string>
+    <string name="pin_set_done">PIN кодът е зададен</string>
+    <string name="pin_removed">PIN кодът е премахнат</string>
+    <string name="pin_required_first">Първо задайте родителски PIN</string>
+
+    <string name="playlists_title">Плейлисти</string>
+    <string name="playlist_empty_hint">Добавете M3U линк или Xtream Codes акаунт, за да започнете.</string>
+    <string name="playlist_add">Добави плейлиста</string>
+    <string name="playlist_edit">Редакция</string>
+    <string name="playlist_delete">Изтрий</string>
+    <string name="playlist_refresh">Обнови</string>
+    <string name="playlist_channels">%1$d канала</string>
+    <string name="confirm">Сигурни ли сте?</string>
+
+    <string name="form_type">Тип</string>
+    <string name="form_m3u">M3U линк</string>
+    <string name="form_xtream">Xtream Codes</string>
+    <string name="form_name">Име</string>
+    <string name="form_url">URL на плейлистата</string>
+    <string name="form_server">Сървър (http://host:port)</string>
+    <string name="form_user">Потребител</string>
+    <string name="form_pass">Парола</string>
+    <string name="form_format">Формат на потока</string>
+    <string name="form_epg">EPG URL (по избор, XMLTV, .xml или .gz)</string>
+    <string name="form_ua">User-Agent (по избор)</string>
+    <string name="form_save">Запази</string>
+    <string name="form_cancel">Отказ</string>
+    <string name="form_required">Попълнете задължителните полета</string>
+
+    <string name="settings_title">Настройки</string>
+    <string name="set_language">Език</string>
+    <string name="lang_system">Системен</string>
+    <string name="set_theme">Цвят на акцента</string>
+    <string name="set_scale">Мащабиране на видеото</string>
+    <string name="scale_fit">Побиране</string>
+    <string name="scale_zoom">Увеличение</string>
+    <string name="scale_fill">Разтягане</string>
+    <string name="set_buffer">Буфер</string>
+    <string name="buffer_small">Малък (бърз старт)</string>
+    <string name="buffer_normal">Нормален</string>
+    <string name="buffer_large">Голям (нестабилна мрежа)</string>
+    <string name="set_invert">Бутон нагоре = следващ канал</string>
+    <string name="set_autoplay">Пускай последния канал при старт</string>
+    <string name="set_epg_shift">Отместване на ТВ програмата</string>
+    <string name="hours_short">%1$+d ч</string>
+    <string name="set_epg_update">Обнови ТВ програмата сега</string>
+    <string name="set_pin">Родителски PIN</string>
+    <string name="set_locked">Заключени групи</string>
+    <string name="set_about">Версия</string>
+    <string name="on">Вкл.</string>
+    <string name="off">Изкл.</string>
+
+    <string name="accent_blue">Син</string>
+    <string name="accent_teal">Тюркоазен</string>
+    <string name="accent_orange">Оранжев</string>
+    <string name="accent_purple">Лилав</string>
+    <string name="accent_red">Червен</string>
+    <string name="accent_green">Зелен</string>
+
+    <string name="search_title">Търсене на канали</string>
+    <string name="search_hint">Име на канал (OK за писане)</string>
+    <string name="search_empty">Няма резултати</string>
+</resources>
