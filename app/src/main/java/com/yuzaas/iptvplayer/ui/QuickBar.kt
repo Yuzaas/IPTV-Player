@@ -124,9 +124,20 @@ fun QuickBar(vm: AppViewModel, startWithActions: Boolean, onClose: () -> Unit, o
                     }
                 }
             }
+            if (vm.vodPlaying == null && vm.archive == null) {
+                actions += stringResource(if (vm.pausedAt != null) R.string.resume else R.string.pause) to {
+                    vm.togglePause()
+                    onClose()
+                }
+                actions += stringResource(if (vm.recorder.active != null) R.string.rec_stop else R.string.ra_record) to {
+                    vm.toggleRecording()
+                    onClose()
+                }
+            }
             actions += stringResource(R.string.audio_track) to { trackDialog = C.TRACK_TYPE_AUDIO }
             actions += stringResource(R.string.subtitles) to { trackDialog = C.TRACK_TYPE_TEXT }
             actions += stringResource(scaleNames[vm.resize.coerceIn(0, 2)]) to { vm.changeResize((vm.resize + 1) % 3) }
+            actions += stringResource(R.string.menu_multiscreen) to { onOpen(Panel.MULTI) }
             actions += stringResource(R.string.menu_title) to { onOpen(Panel.MENU) }
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -156,7 +167,7 @@ fun QuickBar(vm: AppViewModel, startWithActions: Boolean, onClose: () -> Unit, o
 }
 
 @Composable
-private fun TrackDialog(ctl: PlayerController, type: Int, onDismiss: () -> Unit) {
+fun TrackDialog(ctl: PlayerController, type: Int, onDismiss: () -> Unit) {
     val tracks = remember(type) { ctl.tracks(type) }
     val isText = type == C.TRACK_TYPE_TEXT
     val textOff = remember(type) { ctl.textDisabled() }

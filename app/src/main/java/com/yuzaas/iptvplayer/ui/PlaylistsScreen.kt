@@ -41,8 +41,11 @@ import java.util.UUID
 fun PlaylistsScreen(vm: AppViewModel, onClose: () -> Unit) {
     var editing by remember { mutableStateOf<Playlist?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var phone by remember { mutableStateOf(false) }
 
-    if (creating || editing != null) {
+    if (phone) {
+        PhoneScreen(vm, onClose = { phone = false })
+    } else if (creating || editing != null) {
         PlaylistForm(
             initial = editing,
             onSave = { p ->
@@ -56,12 +59,12 @@ fun PlaylistsScreen(vm: AppViewModel, onClose: () -> Unit) {
             },
         )
     } else {
-        PlaylistList(vm, onClose, onAdd = { creating = true }, onEdit = { editing = it })
+        PlaylistList(vm, onClose, onAdd = { creating = true }, onEdit = { editing = it }, onPhone = { phone = true })
     }
 }
 
 @Composable
-private fun PlaylistList(vm: AppViewModel, onClose: () -> Unit, onAdd: () -> Unit, onEdit: (Playlist) -> Unit) {
+private fun PlaylistList(vm: AppViewModel, onClose: () -> Unit, onAdd: () -> Unit, onEdit: (Playlist) -> Unit, onPhone: () -> Unit) {
     val addFr = remember { FocusRequester() }
     var confirmId by remember { mutableStateOf<String?>(null) }
     BackHandler { onClose() }
@@ -137,12 +140,15 @@ private fun PlaylistList(vm: AppViewModel, onClose: () -> Unit, onAdd: () -> Uni
                 }
             }
             Spacer(Modifier.height(8.dp))
-            TvButton(
-                "+  " + stringResource(R.string.playlist_add),
-                modifier = Modifier.width(280.dp),
-                focusRequester = addFr,
-                onClick = onAdd,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TvButton(
+                    "+  " + stringResource(R.string.playlist_add),
+                    modifier = Modifier.width(280.dp),
+                    focusRequester = addFr,
+                    onClick = onAdd,
+                )
+                TvButton(stringResource(R.string.phone_add), modifier = Modifier.width(300.dp), onClick = onPhone)
+            }
         }
     }
 }

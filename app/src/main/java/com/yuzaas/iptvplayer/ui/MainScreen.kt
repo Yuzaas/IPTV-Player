@@ -52,7 +52,7 @@ import com.yuzaas.iptvplayer.data.Channel
 import com.yuzaas.iptvplayer.data.Programme
 import kotlinx.coroutines.delay
 
-enum class Panel { NONE, QUICK, QUICK_ACTIONS, CHANNELS, GROUPS, GUIDE, MENU, PLAYLISTS, SETTINGS, SEARCH }
+enum class Panel { NONE, QUICK, QUICK_ACTIONS, CHANNELS, GROUPS, GUIDE, MENU, PLAYLISTS, SETTINGS, SEARCH, MOVIES, SERIES, RECORDINGS, MULTI }
 
 @Composable
 fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Unit) {
@@ -62,6 +62,62 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
     var digits by remember { mutableStateOf("") }
     var okLong by remember { mutableStateOf(false) }
     var backLong by remember { mutableStateOf(false) }
+    var trackDialog by remember { mutableIntStateOf(0) }
+    var osdTrigger by remember { mutableIntStateOf(0) }
+    var osdVisible by remember { mutableStateOf(false) }
+    val vod = vm.vodPlaying
+
+    fun originPanel(origin: String): Panel = when (origin) {
+        "SERIES" -> Panel.SERIES
+        "RECORDINGS" -> Panel.RECORDINGS
+        else -> Panel.MOVIES
+    }
+
+    fun perform(a: RemoteAction) {
+        when (a) {
+            RemoteAction.CHANNEL_NEXT -> vm.zap(1)
+            RemoteAction.CHANNEL_PREV -> vm.zap(-1)
+            RemoteAction.LAST_CHANNEL -> vm.previousChannel()
+            RemoteAction.CHANNEL_LIST -> panel = Panel.CHANNELS
+            RemoteAction.GROUPS -> panel = Panel.GROUPS
+            RemoteAction.GUIDE -> panel = Panel.GUIDE
+            RemoteAction.QUICK_MENU -> panel = Panel.QUICK
+            RemoteAction.MAIN_MENU -> panel = Panel.MENU
+            RemoteAction.SEARCH -> panel = Panel.SEARCH
+            RemoteAction.INFO -> infoTrigger++
+            RemoteAction.FAVORITE -> vm.current?.let { vm.toggleFavorite(it) }
+            RemoteAction.AUDIO -> trackDialog = androidx.media3.common.C.TRACK_TYPE_AUDIO
+            RemoteAction.SUBTITLES -> trackDialog = androidx.media3.common.C.TRACK_TYPE_TEXT
+            RemoteAction.FROM_START -> vm.current?.let { vm.watchFromStart(it) }
+            RemoteAction.PLAY_PAUSE -> vm.togglePause()
+            RemoteAction.SCALE -> vm.changeResize((vm.resize + 1) % 3)
+            RemoteAction.MOVIES -> panel = Panel.MOVIES
+            RemoteAction.SERIES -> panel = Panel.SERIES
+            RemoteAction.MULTI_SCREEN -> panel = Panel.MULTI
+            RemoteAction.RECORD -> vm.toggleRecording()
+        }
+    }
+
+    LaunchedEffect(osdTrigger) {
+        if (osdTrigger > 0) {
+            osdVisible = true
+            delay(4000)
+            osdVisible = false
+        }
+    }
+    // VOD: remember the position regularly and leave at the end
+    LaunchedEffect(vod) {
+        while (vod != null) {
+            delay(15_000)
+            vm.saveVodProgress()
+        }
+    }
+    LaunchedEffect(vm.ctl.ended, vod) {
+        if (vm.ctl.ended && vod != null) {
+            vm.stopVod()
+            panel = originPanel(vod.origin)
+        }
+    }
     val rootFr = remember { FocusRequester() }
     val current = vm.current
     val archive = vm.archive
@@ -89,7 +145,15 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
 
     // TiviMate: Back while watching opens the TV guide
     BackHandler(enabled = panel == Panel.NONE && vm.pinPrompt == null) {
-        if (infoVisible) infoVisible = false else panel = Panel.GUIDE
+        val v = vm.vodPlaying
+        if (v != null) {
+            vm.stopVod()
+            panel = originPanel(v.origin)
+        } else if (infoVisible) {
+            infoVisible = false
+        } else {
+            panel = Panel.GUIDE
+        }
     }
 
     Box(
@@ -121,6 +185,41 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
             Modifier
                 .fillMaxSize()
                 .onKeyEvent { e ->
+                    // 1) user-defined remote buttons
+                    val bound = vm.keymap[e.code()]
+                    if (bound != null && !e.isOk()) {
+                        if (e.isDown() && e.nativeKeyEvent.repeatCount == 0) {
+                            runCatching { RemoteAction.valueOf(bound) }.getOrNull()?.let { perform(it) }
+                        }
+                        return@onKeyEvent true
+                    }
+                    // 2) movies / series / recordings playback
+                    if (vm.vodPlaying != null) {
+                        val c = e.code()
+                        if (e.isOk()) {
+                            if (e.isDown()) {
+                                if (e.nativeKeyEvent.repeatCount > 0) okLong = true
+                            } else {
+                                if (okLong) panel = Panel.QUICK_ACTIONS else vm.ctl.togglePause()
+                                okLong = false
+                                osdTrigger++
+                            }
+                            return@onKeyEvent true
+                        }
+                        if (e.isDown() && (c == AKey.KEYCODE_DPAD_LEFT || c == AKey.KEYCODE_DPAD_RIGHT ||
+                                c == AKey.KEYCODE_MEDIA_REWIND || c == AKey.KEYCODE_MEDIA_FAST_FORWARD)
+                        ) {
+                            val step = if (e.nativeKeyEvent.repeatCount > 0) 30_000L else 10_000L
+                            val back = c == AKey.KEYCODE_DPAD_LEFT || c == AKey.KEYCODE_MEDIA_REWIND
+                            vm.ctl.seekBy(if (back) -step else step)
+                            osdTrigger++
+                            return@onKeyEvent true
+                        }
+                        if (e.isDown() && (c == AKey.KEYCODE_DPAD_UP || c == AKey.KEYCODE_DPAD_DOWN || c == AKey.KEYCODE_INFO)) {
+                            osdTrigger++
+                            return@onKeyEvent true
+                        }
+                    }
                     // OK opens on key-up so the release doesn't click the item that gets focus
                     if (e.isOk()) {
                         if (e.isDown()) {
@@ -176,7 +275,12 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
                             true
                         }
                         AKey.KEYCODE_MEDIA_PLAY_PAUSE, AKey.KEYCODE_MEDIA_PLAY, AKey.KEYCODE_MEDIA_PAUSE -> {
-                            vm.ctl.togglePause()
+                            vm.togglePause()
+                            osdTrigger++
+                            true
+                        }
+                        AKey.KEYCODE_MEDIA_RECORD -> {
+                            vm.toggleRecording()
                             true
                         }
                         AKey.KEYCODE_MEDIA_FAST_FORWARD -> {
@@ -208,8 +312,11 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
 
         StatusOverlay(vm)
 
+        StatusBadges(vm)
+
         if (panel == Panel.NONE) {
-            if (infoVisible && current != null) InfoBar(vm, current)
+            if (vod != null && (osdVisible || vm.ctl.paused)) VodOsd(vm, vod)
+            if (vod == null && infoVisible && current != null) InfoBar(vm, current)
             if (digits.isNotEmpty()) DigitsBox(digits)
             if (current == null && !vm.loading && vm.channels.isEmpty() && vm.playlists.isNotEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -241,10 +348,16 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
             })
             Panel.SETTINGS -> SettingsScreen(vm, onClose = { panel = Panel.NONE }, onLanguageChanged = onLanguageChanged)
             Panel.SEARCH -> SearchScreen(vm, onClose = { panel = Panel.NONE })
+            Panel.MOVIES -> VodScreen(vm, com.yuzaas.iptvplayer.data.VodKind.MOVIE, onClose = { panel = Panel.NONE })
+            Panel.SERIES -> VodScreen(vm, com.yuzaas.iptvplayer.data.VodKind.SERIES, onClose = { panel = Panel.NONE })
+            Panel.RECORDINGS -> RecordingsScreen(vm, onClose = { panel = Panel.NONE })
+            Panel.MULTI -> MultiScreen(vm, onClose = { panel = Panel.NONE })
             Panel.NONE -> Unit
         }
 
         LoadingBadge(vm)
+
+        if (trackDialog != 0) TrackDialog(vm.ctl, trackDialog, onDismiss = { trackDialog = 0 })
 
         if (vm.pinPrompt != null) {
             PinDialog(stringResource(R.string.pin_enter)) { vm.submitPin(it) }
@@ -461,6 +574,10 @@ private fun MenuPanel(onSelect: (Panel) -> Unit, onExit: () -> Unit, onClose: ()
     val items = listOf(
         Panel.GUIDE to R.string.menu_guide,
         Panel.CHANNELS to R.string.menu_channels,
+        Panel.MOVIES to R.string.menu_movies,
+        Panel.SERIES to R.string.menu_series,
+        Panel.RECORDINGS to R.string.menu_recordings,
+        Panel.MULTI to R.string.menu_multiscreen,
         Panel.SEARCH to R.string.menu_search,
         Panel.PLAYLISTS to R.string.menu_playlists,
         Panel.SETTINGS to R.string.menu_settings,
@@ -509,5 +626,75 @@ private fun MenuPanel(onSelect: (Panel) -> Unit, onExit: () -> Unit, onClose: ()
                 .fillMaxHeight()
                 .background(Brush.horizontalGradient(listOf(Color(0xB3000000), Color.Transparent))),
         )
+    }
+}
+
+// ------------------------------------------------------------------ badges & VOD OSD
+
+@Composable
+private fun StatusBadges(vm: AppViewModel) {
+    val rec = vm.recorder.active
+    val paused = vm.pausedAt
+    if (rec == null && paused == null) return
+    val now by rememberNow(1000)
+    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.Start) {
+        if (rec != null) {
+            Text(
+                "● REC  ${Fmt.duration(now - rec.startedAt)}",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .background(Color(0xE6D32F2F), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        if (paused != null) {
+            Text(
+                "❚❚  " + stringResource(R.string.paused_behind, Fmt.duration(now - paused)),
+                color = Color.White,
+                fontSize = 15.sp,
+                modifier = Modifier
+                    .background(Color(0xCC000000), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun VodOsd(vm: AppViewModel, v: com.yuzaas.iptvplayer.VodPlay) {
+    val now by rememberNow(500)
+    val pos = vm.ctl.position()
+    val dur = vm.ctl.duration()
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF0000000))))
+                .padding(start = 48.dp, end = 48.dp, top = 48.dp, bottom = 32.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    (if (vm.ctl.paused) "❚❚  " else "▶  ") + v.title,
+                    color = Color.White,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(Fmt.hm(now), color = Palette.sub, fontSize = 18.sp)
+            }
+            if (v.subtitle.isNotBlank()) Text(v.subtitle, color = Palette.sub, fontSize = 16.sp, maxLines = 1)
+            Spacer(Modifier.height(12.dp))
+            ProgressLine(if (dur > 0) pos.toFloat() / dur else 0f)
+            Spacer(Modifier.height(6.dp))
+            Row {
+                Text(Fmt.duration(pos), color = Palette.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                if (dur > 0) Text("-" + Fmt.duration(dur - pos) + "  /  " + Fmt.duration(dur), color = Palette.sub, fontSize = 14.sp)
+            }
+        }
     }
 }

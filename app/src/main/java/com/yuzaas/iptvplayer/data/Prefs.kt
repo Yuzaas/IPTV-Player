@@ -95,6 +95,14 @@ class Prefs(ctx: Context) {
     fun stamp(k: String): Long = sp.getLong("ts_$k", 0L)
     fun saveStamp(k: String, v: Long) = sp.edit().putLong("ts_$k", v).apply()
 
+    fun keymap(): Map<Int, String> = str("keymap").split(';').mapNotNull {
+        val code = it.substringBefore('=').toIntOrNull() ?: return@mapNotNull null
+        val action = it.substringAfter('=', "")
+        if (action.isEmpty()) null else code to action
+    }.toMap()
+
+    fun saveKeymap(m: Map<Int, String>) = putStr("keymap", m.entries.joinToString(";") { "${it.key}=${it.value}" })
+
     fun removePlaylistData(pid: String) {
         val e = sp.edit()
         for (k in listOf("fav_", "recent_", "lock_", "last_", "lastfull_", "lastgrp_", "autoepg_")) e.remove(k + pid)

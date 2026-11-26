@@ -53,6 +53,10 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit, onLanguageChanged: () 
         AboutScreen(vm, onClose = { sub = 0 })
     } else if (sub == 4) {
         HiddenScreen(vm, onClose = { sub = 0 })
+    } else if (sub == 5) {
+        RemoteScreen(vm, onClose = { sub = 0 })
+    } else if (sub == 6) {
+        PhoneScreen(vm, onClose = { sub = 0 })
     } else {
         SettingsList(
             vm = vm,
@@ -63,6 +67,8 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit, onLanguageChanged: () 
             onLog = { sub = 2 },
             onAbout = { sub = 3 },
             onHidden = { sub = 4 },
+            onRemote = { sub = 5 },
+            onPhone = { sub = 6 },
         )
     }
     if (newPin) {
@@ -132,6 +138,8 @@ private fun SettingsList(
     onLog: () -> Unit,
     onAbout: () -> Unit,
     onHidden: () -> Unit,
+    onRemote: () -> Unit,
+    onPhone: () -> Unit,
 ) {
     val fr = remember { FocusRequester() }
     BackHandler { onClose() }
@@ -220,6 +228,8 @@ private fun SettingsList(
                 "${vm.hiddenChannels().size + vm.hiddenGroups.size}",
                 onNext = onHidden,
             )
+            SettingRow(stringResource(R.string.remote_title), "${vm.keymap.size}", onNext = onRemote)
+            SettingRow(stringResource(R.string.phone_title), "", onNext = onPhone)
             SettingRow(stringResource(R.string.set_log), "", onNext = onLog)
             SettingRow(stringResource(R.string.set_about), BuildConfig.VERSION_NAME, onNext = onAbout)
         }

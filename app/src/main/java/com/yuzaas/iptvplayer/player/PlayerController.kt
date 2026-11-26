@@ -38,6 +38,7 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
         val referrer: String,
         val live: Boolean,
         val forceHls: Boolean,
+        val startMs: Long = 0,
     )
 
     private val handler = Handler(Looper.getMainLooper())
@@ -53,8 +54,11 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
         private set
     var isPlaying by mutableStateOf(false)
         private set
+    /** True after a non-live item played to its end. */
+    var ended by mutableStateOf(false)
+        private set
 
-    private val retryRunnable = Runnable { request?.let { start(it) } }
+    private val retryRunnable = Runnable { retryRequest()?.let { start(it) } }
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -74,6 +78,7 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
                 rebuffers++
                 AppLog.w(TAG, "rebuffering #$rebuffers")
             }
+            if (playbackState == Player.STATE_ENDED && request?.live == false) ended = true
             if (playbackState == Player.STATE_ENDED) {
                 AppLog.w(TAG, "stream ended (live=${request?.live})")
                 if (request?.live == true) scheduleRetry()
@@ -117,15 +122,16 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
 
     val hasRequest: Boolean get() = request != null
 
-    fun play(url: String, userAgent: String, referrer: String, live: Boolean = true) {
+    fun play(url: String, userAgent: String, referrer: String, live: Boolean = true, startMs: Long = 0) {
         retries = 0
-        start(Request(url, userAgent, referrer, live, forceHls = url.contains(".m3u8", true)))
+        start(Request(url, userAgent, referrer, live, forceHls = url.contains(".m3u8", true), startMs = startMs))
     }
 
     private fun start(r: Request) {
         handler.removeCallbacks(retryRunnable)
         request = r
         error = null
+        ended = false
         startedAt = SystemClock.elapsedRealtime()
         readyLogged = false
         rebuffers = 0
@@ -140,9 +146,11 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
             .setDefaultRequestProperties(headers)
         val builder = MediaItem.Builder().setUri(r.url)
         if (r.forceHls) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
-        val source = DefaultMediaSourceFactory(dataSource).createMediaSource(builder.build())
+        // DefaultDataSource adds file:// (recordings), content:// etc. on top of HTTP
+        val source = DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(ctx, dataSource))
+            .createMediaSource(builder.build())
         val p = player
-        p.setMediaSource(source)
+        if (r.startMs > 0) p.setMediaSource(source, r.startMs) else p.setMediaSource(source)
         p.prepare()
         p.playWhenReady = true
     }
@@ -249,6 +257,10 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
         return if (parts.isEmpty()) "#$n" else "#$n  " + parts.joinToString(" · ")
     }
 
+    fun setPaused(paused: Boolean) {
+        player.playWhenReady = !paused
+    }
+
     fun togglePause() {
         player.playWhenReady = !player.playWhenReady
     }
@@ -259,6 +271,19 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
     }
 
     fun position(): Long = player.currentPosition
+
+    /** Duration in ms, 0 when unknown (live streams). */
+    fun duration(): Long = player.duration.let { if (it == C.TIME_UNSET || it < 0) 0L else it }
+
+    val paused: Boolean get() = !player.playWhenReady
+
+    /** On retry, continue VOD from where it broke instead of the original start. */
+    private fun retryRequest(): Request? {
+        val r = request ?: return null
+        if (r.live) return r
+        val pos = player.currentPosition
+        return if (pos > 0) r.copy(startMs = pos) else r
+    }
 
     fun stop() {
         handler.removeCallbacks(retryRunnable)

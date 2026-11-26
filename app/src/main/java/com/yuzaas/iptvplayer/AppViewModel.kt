@@ -15,6 +15,9 @@ import com.yuzaas.iptvplayer.data.Playlist
 import com.yuzaas.iptvplayer.data.Prefs
 import com.yuzaas.iptvplayer.data.Programme
 import com.yuzaas.iptvplayer.data.Repository
+import com.yuzaas.iptvplayer.data.PlaylistType
+import com.yuzaas.iptvplayer.data.VodKind
+import com.yuzaas.iptvplayer.data.VodRepository
 import com.yuzaas.iptvplayer.player.PlayerController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -33,11 +36,15 @@ private const val BACKGROUND_DELAY_MS = 5_000L
 data class ToastMsg(val text: String, val id: Long = System.nanoTime())
 data class ArchiveInfo(val channel: Channel, val programme: Programme)
 
+/** A movie or an episode that is playing now. key = resume-position key. */
+data class VodPlay(val title: String, val subtitle: String, val key: String, val url: String, val origin: String)
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val prefs = Prefs(app)
     val repo = Repository(app, prefs)
     val ctl = PlayerController(app, prefs.buffer)
+    val recorder = com.yuzaas.iptvplayer.player.Recorder(app, viewModelScope)
 
     var playlists by mutableStateOf(prefs.playlists())
         private set
@@ -93,7 +100,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var pinSet by mutableStateOf(prefs.pin.isNotEmpty())
         private set
+    /** Custom remote buttons: keycode -> RemoteAction name. */
+    var keymap by mutableStateOf(prefs.keymap())
+        private set
+
+    fun bindKey(code: Int, action: String) {
+        keymap = keymap + (code to action)
+        prefs.saveKeymap(keymap)
+        AppLog.i(TAG, "remote: key $code -> $action")
+    }
+
+    fun unbindKey(code: Int) {
+        keymap = keymap - code
+        prefs.saveKeymap(keymap)
+    }
     val language: String get() = prefs.language
+
+    var vodPlaying by mutableStateOf<VodPlay?>(null)
+        private set
+    /** Wall-clock time when live TV was paused (timeshift), null = not paused. */
+    var pausedAt by mutableStateOf<Long?>(null)
+        private set
+    /** Remembered browse position per VOD kind: selected category id. */
+    val vodCategory = androidx.compose.runtime.mutableStateMapOf<VodKind, String>()
+    private var vodRepo: VodRepository? = null
+    private var vodRepoFor: String? = null
 
     private var unlocked = false
     private var epgMap: Map<String, String> = emptyMap()
@@ -457,7 +488,140 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return ch.userAgent.ifBlank { pl?.userAgent?.ifBlank { null } ?: Http.DEFAULT_UA }
     }
 
+    // ---------------------------------------------------------------- VOD
+
+    /** Movies/series source, only for Xtream playlists. */
+    fun vod(): VodRepository? {
+        val pl = active ?: return null
+        if (pl.type != PlaylistType.XTREAM) return null
+        if (vodRepoFor != pl.id || vodRepo == null) {
+            vodRepo = VodRepository(pl, repo.uaFor(pl))
+            vodRepoFor = pl.id
+            vodCategory.clear()
+        }
+        return vodRepo
+    }
+
+    suspend fun vodProgress(key: String): Pair<Long, Long>? {
+        val pl = active ?: return null
+        return withContext(Dispatchers.IO) { runCatching { repo.lib(pl.id).progress(key) }.getOrNull() }
+    }
+
+    fun playVod(p: VodPlay, startMs: Long) {
+        val pl = active ?: return
+        saveVodProgress()
+        AppLog.i(TAG, "VOD ${p.origin} '${p.title}' ${p.subtitle} from ${startMs / 1000}s")
+        pausedAt = null
+        archive = null
+        vodPlaying = p
+        ctl.play(p.url, repo.uaFor(pl), "", live = false, startMs = startMs)
+    }
+
+    fun saveVodProgress() {
+        val p = vodPlaying ?: return
+        val pl = active ?: return
+        val pos = ctl.position()
+        val dur = ctl.duration()
+        if (dur <= 0) return
+        val stored = if (ctl.ended || dur - pos < 60_000) dur else pos
+        viewModelScope.launch(Dispatchers.IO) { runCatching { repo.lib(pl.id).saveProgress(p.key, stored, dur) } }
+    }
+
+    /** Leaves VOD playback and returns to the live channel (if any). */
+    fun stopVod() {
+        if (vodPlaying == null) return
+        saveVodProgress()
+        vodPlaying = null
+        val ch = current
+        if (ch != null) ctl.play(ch.url, uaFor(ch), ch.referrer, live = true) else ctl.stop()
+    }
+
+    // ---------------------------------------------------------------- pause live / timeshift
+
+    /**
+     * Pause/resume. Live TV: short pauses resume from the buffer; longer ones continue
+     * from the pause moment through the provider's archive (real timeshift), if the channel has one.
+     */
+    fun togglePause() {
+        if (vodPlaying != null || archive != null) {
+            ctl.togglePause()
+            return
+        }
+        val ch = current ?: return
+        val p = pausedAt
+        if (p == null) {
+            pausedAt = System.currentTimeMillis()
+            ctl.setPaused(true)
+            AppLog.i(TAG, "live paused on '${ch.name}'")
+            return
+        }
+        pausedAt = null
+        val gap = System.currentTimeMillis() - p
+        when {
+            gap < 20_000 -> ctl.setPaused(false)
+            ch.hasArchive -> {
+                AppLog.i(TAG, "timeshift: resuming '${ch.name}' from archive, ${gap / 1000}s behind live")
+                viewModelScope.launch {
+                    val title = nowNext(ch).first?.title ?: ch.name
+                    playArchiveReal(ch, p, title)
+                }
+            }
+            else -> {
+                ctl.resume()
+                showToast(R.string.timeshift_live)
+            }
+        }
+    }
+
+    /** Archive playback from a real (not EPG-shifted) start time. */
+    private fun playArchiveReal(ch: Channel, startReal: Long, title: String) {
+        val now = System.currentTimeMillis()
+        val stop = startReal + 4 * 3600_000L
+        val url = Catchup.url(ch, startReal, stop, now) ?: return
+        current = ch
+        archive = ArchiveInfo(ch, Programme(startReal, stop, title, ""))
+        ctl.play(url, uaFor(ch), ch.referrer, live = false)
+    }
+
+    // ---------------------------------------------------------------- recording
+
+    fun toggleRecording() {
+        if (recorder.active != null) {
+            recorder.stop()
+            showToast(R.string.rec_stopped)
+            return
+        }
+        val ch = current ?: return
+        if (vodPlaying != null || archive != null) {
+            showToast(R.string.rec_live_only)
+            return
+        }
+        viewModelScope.launch {
+            val cur = nowNext(ch).first
+            val stopAt = cur?.let { repo.unshift(it.stop) + 2 * 60_000L } ?: (System.currentTimeMillis() + 3 * 3600_000L)
+            val title = ch.name + (cur?.let { " - " + it.title } ?: "")
+            recorder.start(title, ch.url, uaFor(ch), stopAt) { _, err ->
+                showToast(if (err == null) R.string.rec_saved else R.string.rec_failed)
+            }
+            showToast(R.string.rec_started)
+        }
+    }
+
+    fun playRecording(f: java.io.File) {
+        viewModelScope.launch {
+            val key = "rec:${f.name}"
+            val p = vodProgress(key)
+            val at = if (p != null && p.second - p.first > 60_000) p.first else 0L
+            playVod(VodPlay(f.nameWithoutExtension.replace('_', ' '), "", key, android.net.Uri.fromFile(f).toString(), "RECORDINGS"), at)
+        }
+    }
+
     fun play(ch: Channel, group: String = currentGroup) {
+        pausedAt = null
+        if (vodPlaying != null) {
+            saveVodProgress()
+            vodPlaying = null
+        }
         AppLog.i(TAG, "channel ${ch.number} '${ch.name}'")
         withGroupPin(ch.group) {
             currentGroup = group
@@ -488,6 +652,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         withGroupPin(ch.group) {
+            if (vodPlaying != null) {
+                saveVodProgress()
+                vodPlaying = null
+            }
             current = ch
             archive = ArchiveInfo(ch, p)
             ctl.play(url, uaFor(ch), ch.referrer, live = false)
@@ -632,6 +800,126 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun changeLanguage(lang: String) {
         prefs.language = lang
+    }
+
+    // ---------------------------------------------------------------- backup / phone access
+
+    /** Full backup as JSON (playlists incl. passwords, settings, favorites, channel edits). PIN excluded. */
+    fun exportBackup(): String {
+        val root = org.json.JSONObject()
+        root.put("app", "IPTVPlayer").put("format", 1).put("created", System.currentTimeMillis())
+        root.put("active", prefs.activeId)
+        root.put("playlists", org.json.JSONArray().also { a -> playlists.forEach { a.put(it.toJson()) } })
+        root.put(
+            "settings",
+            org.json.JSONObject()
+                .put("language", prefs.language).put("accent", prefs.accent).put("resize", prefs.resize)
+                .put("buffer", prefs.buffer).put("invertZap", prefs.invertZap).put("autoplay", prefs.autoplay)
+                .put("epgShift", prefs.epgShift),
+        )
+        root.put("keymap", org.json.JSONObject().also { o -> keymap.forEach { (k, v) -> o.put(k.toString(), v) } })
+        val data = org.json.JSONObject()
+        for (pl in playlists) {
+            val lib = repo.lib(pl.id)
+            val o = org.json.JSONObject()
+            o.put("favorites", org.json.JSONArray(prefs.favorites(pl.id)))
+            o.put("locked", org.json.JSONArray(prefs.locked(pl.id).toList()))
+            o.put("hiddenGroups", org.json.JSONArray(runCatching { lib.hiddenGroups().toList() }.getOrDefault(emptyList())))
+            val ov = org.json.JSONArray()
+            runCatching { lib.overrides() }.getOrDefault(emptyMap()).forEach { (id, x) ->
+                ov.put(org.json.JSONObject().put("id", id).put("name", x.name ?: org.json.JSONObject.NULL).put("hidden", x.hidden).put("sort", x.sort ?: org.json.JSONObject.NULL))
+            }
+            o.put("overrides", ov)
+            data.put(pl.id, o)
+        }
+        root.put("data", data)
+        AppLog.i(TAG, "backup exported (${playlists.size} playlists)")
+        return root.toString(2)
+    }
+
+    /** Restores a backup. Called from the phone server thread; applies on the main thread. */
+    fun importBackup(json: String): String {
+        val root = try {
+            org.json.JSONObject(json)
+        } catch (e: Exception) {
+            return str(R.string.phone_bad_backup)
+        }
+        if (root.optString("app") != "IPTVPlayer") return str(R.string.phone_bad_backup)
+        val pls = root.optJSONArray("playlists") ?: org.json.JSONArray()
+        val list = (0 until pls.length()).mapNotNull { runCatching { Playlist.fromJson(pls.getJSONObject(it)) }.getOrNull() }
+        val data = root.optJSONObject("data") ?: org.json.JSONObject()
+        // per-playlist data (blocking IO is fine on the server thread)
+        for (pl in list) {
+            val o = data.optJSONObject(pl.id) ?: continue
+            fun strings(k: String): List<String> = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+            prefs.saveFavorites(pl.id, strings("favorites"))
+            prefs.saveLocked(pl.id, strings("locked").toSet())
+            val ovArr = o.optJSONArray("overrides") ?: org.json.JSONArray()
+            val ovs = (0 until ovArr.length()).mapNotNull { i ->
+                val x = ovArr.optJSONObject(i) ?: return@mapNotNull null
+                x.optString("id") to ChannelOverride(
+                    name = if (x.isNull("name")) null else x.optString("name"),
+                    hidden = x.optBoolean("hidden"),
+                    sort = if (x.isNull("sort")) null else x.optInt("sort"),
+                )
+            }
+            runCatching { repo.lib(pl.id).importOverrides(ovs, strings("hiddenGroups").toSet()) }
+                .onFailure { AppLog.e(TAG, "restore of channel edits failed", it) }
+        }
+        val st = root.optJSONObject("settings")
+        val km = root.optJSONObject("keymap")
+        val activeId = root.optString("active")
+        viewModelScope.launch {
+            prefs.savePlaylists(list)
+            playlists = list
+            if (st != null) {
+                prefs.language = st.optString("language", prefs.language)
+                changeAccent(st.optInt("accent", accent))
+                changeResize(st.optInt("resize", resize))
+                changeInvertZap(st.optBoolean("invertZap", invertZap))
+                changeAutoplay(st.optBoolean("autoplay", autoplay))
+                changeEpgShift(st.optInt("epgShift", epgShift))
+                val b = st.optInt("buffer", bufferMode)
+                if (b != bufferMode) changeBuffer(b)
+            }
+            if (km != null) {
+                val m = HashMap<Int, String>()
+                km.keys().forEach { k -> k.toIntOrNull()?.let { m[it] = km.optString(k) } }
+                keymap = m
+                prefs.saveKeymap(m)
+            }
+            ctl.stop()
+            active = null
+            current = null
+            val target = list.firstOrNull { it.id == activeId } ?: list.firstOrNull()
+            if (target != null) activate(target.id, force = false)
+            showToast(R.string.phone_restored, list.size)
+        }
+        AppLog.i(TAG, "backup restored: ${list.size} playlists")
+        return str(R.string.phone_restored, list.size)
+    }
+
+    /** Playlist sent from the phone page. */
+    fun addPlaylistFromPhone(form: Map<String, String>): String {
+        val type = if (form["type"] == "xtream") PlaylistType.XTREAM else PlaylistType.M3U
+        val url = form["url"].orEmpty().trim()
+        if (url.isEmpty() || (type == PlaylistType.XTREAM && (form["user"].isNullOrBlank() || form["pass"].isNullOrBlank()))) {
+            return str(R.string.form_required)
+        }
+        val host = runCatching { java.net.URI(url).host }.getOrNull()
+        val pl = Playlist(
+            id = java.util.UUID.randomUUID().toString().replace("-", "").take(12),
+            name = form["name"].orEmpty().trim().ifBlank { host ?: "Playlist" },
+            type = type,
+            url = url,
+            username = form["user"].orEmpty().trim(),
+            password = form["pass"].orEmpty().trim(),
+            epgUrl = form["epg"].orEmpty().trim(),
+            userAgent = form["ua"].orEmpty().trim(),
+        )
+        viewModelScope.launch { savePlaylist(pl) }
+        AppLog.i(TAG, "playlist '${pl.name}' added from phone")
+        return str(R.string.phone_added, pl.name)
     }
 
     // ---------------------------------------------------------------- lifecycle
