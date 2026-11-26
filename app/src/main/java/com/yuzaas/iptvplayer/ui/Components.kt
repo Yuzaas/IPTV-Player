@@ -147,8 +147,10 @@ fun TvRow(
     var focused by remember { mutableStateOf(false) }
     var longFired by remember { mutableStateOf(false) }
     val accent = LocalAccent.current
+    // Focus: accent darkened 30% + white outline -> white text stays readable even on
+    // TVs with boosted saturation/brightness (a plain bright accent washed text out).
     val bg = when {
-        focused -> accent
+        focused -> androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.3f)
         selected -> accent.copy(alpha = 0.28f)
         else -> idleColor
     }
@@ -190,6 +192,7 @@ fun TvRow(
             }
             .clip(shape)
             .background(bg)
+            .then(if (focused) Modifier.border(2.dp, Color(0xE6FFFFFF), shape) else Modifier)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

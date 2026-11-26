@@ -5,6 +5,8 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -156,6 +158,7 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
         }
     }
 
+    val pip = panel == Panel.GUIDE && vm.vodPlaying == null
     Box(
         Modifier
             .fillMaxSize()
@@ -178,7 +181,17 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
                 }
             },
     ) {
-        PlayerSurface(vm)
+        PlayerSurface(
+            vm,
+            if (pip) {
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = GUIDE_PIP_TOP, end = GUIDE_PIP_END)
+                    .size(GUIDE_PIP_W, GUIDE_PIP_H)
+            } else {
+                Modifier.fillMaxSize()
+            },
+        )
 
         // Invisible key catcher for the full-screen player
         Box(
@@ -337,7 +350,7 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
                 startWithGroups = panel == Panel.GROUPS,
                 onClose = { panel = Panel.NONE },
             )
-            Panel.GUIDE -> GuideScreen(vm, onClose = { panel = Panel.NONE })
+            Panel.GUIDE -> GuideScreen(vm, onClose = { panel = Panel.NONE }, onMenu = { panel = Panel.MENU })
             Panel.MENU -> MenuPanel(
                 onSelect = { panel = it },
                 onExit = onExit,
@@ -371,11 +384,11 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
 
 @OptIn(UnstableApi::class)
 @Composable
-fun PlayerSurface(vm: AppViewModel) {
+fun PlayerSurface(vm: AppViewModel, modifier: Modifier = Modifier.fillMaxSize()) {
     val player = vm.ctl.player
     val resize = vm.resize
     AndroidView(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
         factory = { ctx ->
             PlayerView(ctx).apply {
                 useController = false
@@ -571,53 +584,42 @@ private fun MenuPanel(onSelect: (Panel) -> Unit, onExit: () -> Unit, onClose: ()
     val now by rememberNow()
     BackHandler { onClose() }
     LaunchedEffect(Unit) { fr.focusSoon() }
-    val items = listOf(
-        Panel.GUIDE to R.string.menu_guide,
-        Panel.CHANNELS to R.string.menu_channels,
-        Panel.MOVIES to R.string.menu_movies,
-        Panel.SERIES to R.string.menu_series,
-        Panel.RECORDINGS to R.string.menu_recordings,
-        Panel.MULTI to R.string.menu_multiscreen,
-        Panel.SEARCH to R.string.menu_search,
-        Panel.PLAYLISTS to R.string.menu_playlists,
-        Panel.SETTINGS to R.string.menu_settings,
+    // Grouped like TiviMate: live TV, media, setup. Compact rows + scrolling so it fits 540 dp.
+    val sections = listOf(
+        listOf(Panel.GUIDE to R.string.menu_guide, Panel.CHANNELS to R.string.menu_channels, Panel.SEARCH to R.string.menu_search),
+        listOf(Panel.MOVIES to R.string.menu_movies, Panel.SERIES to R.string.menu_series, Panel.RECORDINGS to R.string.menu_recordings, Panel.MULTI to R.string.menu_multiscreen),
+        listOf(Panel.PLAYLISTS to R.string.menu_playlists, Panel.SETTINGS to R.string.menu_settings),
     )
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier
-                .width(300.dp)
+                .width(280.dp)
                 .fillMaxHeight()
                 .background(Palette.panel)
-                .padding(24.dp),
+                .padding(start = 18.dp, end = 18.dp, top = 18.dp),
         ) {
-            AppLogo(height = 40.dp)
-            Spacer(Modifier.height(12.dp))
-            Text(Fmt.hm(now) + "   " + Fmt.day(now), color = Palette.sub, fontSize = 14.sp)
-            Spacer(Modifier.height(28.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items.forEachIndexed { i, (p, label) ->
-                    TvRow(
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        focusRequester = if (i == 0) fr else null,
-                        onClick = { onSelect(p) },
-                    ) { focused ->
-                        Text(
-                            stringResource(label),
-                            color = if (focused) Color.White else Palette.text,
-                            fontSize = 18.sp,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppLogo(height = 34.dp)
+                Spacer(Modifier.weight(1f))
+                Text(Fmt.hm(now), color = Palette.sub, fontSize = 16.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                sections.forEachIndexed { si, items ->
+                    if (si > 0) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(Palette.line))
+                    }
+                    items.forEachIndexed { i, (p, label) ->
+                        MenuRow(stringResource(label), if (si == 0 && i == 0) fr else null) { onSelect(p) }
                     }
                 }
-            }
-            Spacer(Modifier.weight(1f))
-            TvRow(modifier = Modifier.fillMaxWidth().height(50.dp), onClick = onExit) { focused ->
-                Text(
-                    stringResource(R.string.menu_exit),
-                    color = if (focused) Color.White else Palette.sub,
-                    fontSize = 18.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(Palette.line))
+                MenuRow(stringResource(R.string.menu_exit), null, dim = true, onClick = onExit)
+                Spacer(Modifier.height(16.dp))
             }
         }
         Box(
@@ -625,6 +627,23 @@ private fun MenuPanel(onSelect: (Panel) -> Unit, onExit: () -> Unit, onClose: ()
                 .weight(1f)
                 .fillMaxHeight()
                 .background(Brush.horizontalGradient(listOf(Color(0xB3000000), Color.Transparent))),
+        )
+    }
+}
+
+@Composable
+private fun MenuRow(label: String, fr: FocusRequester?, dim: Boolean = false, onClick: () -> Unit) {
+    TvRow(
+        modifier = Modifier.fillMaxWidth().height(40.dp).padding(vertical = 1.dp),
+        focusRequester = fr,
+        onClick = onClick,
+    ) { focused ->
+        Text(
+            label,
+            color = if (focused) Color.White else if (dim) Palette.sub else Palette.text,
+            fontSize = 16.sp,
+            fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.padding(horizontal = 14.dp),
         )
     }
 }

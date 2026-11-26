@@ -18,6 +18,8 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
     companion object {
         const val PLAYLIST_TTL = 12 * 3600_000L
         const val EPG_TTL = 12 * 3600_000L
+        /** Bump when channel matching/filtering changes, so stored guides are re-imported once. */
+        const val EPG_ALGO = 2L
         private const val DAY = 24 * 3600_000L
     }
 
@@ -135,7 +137,8 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
         if (sources.isEmpty()) return@withContext -2
         val db = db(pl.id)
         val fresh = System.currentTimeMillis() - prefs.stamp("epg_${pl.id}") < EPG_TTL
-        if (!force && fresh && db.hasData()) return@withContext -1
+        val algoOk = prefs.stamp("epgalgo_${pl.id}") == EPG_ALGO
+        if (!force && fresh && algoOk && db.hasData()) return@withContext -1
 
         val now = System.currentTimeMillis()
         val minStop = now - 8 * DAY
@@ -191,6 +194,7 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
             if (loaded == 0) throw (lastError ?: IOException("EPG failed"))
         }
         prefs.saveStamp("epg_${pl.id}", System.currentTimeMillis())
+        prefs.saveStamp("epgalgo_${pl.id}", EPG_ALGO)
         AppLog.i("EPG", "kept $count programmes, skipped $skipped for channels not in the playlist")
         count
     }
@@ -207,7 +211,10 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
     private val nonAlnum = Regex("[^\\p{L}\\p{N}]+")
     private val qualityTokens = Regex("\\b(hd|fhd|uhd|sd|4k|hevc|h265|h264|50fps|1080p|720p)\\b")
 
-    private fun norm(s: String): String = s.lowercase().replace(nonAlnum, "")
+    // Provider prefixes like "BG| ", "BG: ", "UK - ", "[BG] " break name matching with the guide
+    private val countryPrefix = Regex("""^\s*(?:[\[(][A-Za-z]{2,3}[\])]\s*[|:\-]?|[A-Za-z]{2,3}\s*[|:]|[A-Za-z]{2}\s+-)\s*""")
+
+    private fun norm(s: String): String = s.replace(countryPrefix, "").lowercase().replace(nonAlnum, "")
     private fun normLoose(s: String): String = norm(s.lowercase().replace(qualityTokens, " "))
 
     /** channel.id -> EPG channel id */

@@ -10,7 +10,7 @@ import com.yuzaas.iptvplayer.R
 
 object Palette {
     val bg = Color(0xFF0B0D12)
-    val panel = Color(0xF20E1017)
+    val panel = Color(0xFF0E1017)
     val panel2 = Color(0xFF171A23)
     val text = Color(0xFFF1F3F7)
     val sub = Color(0xFFA3ABB9)

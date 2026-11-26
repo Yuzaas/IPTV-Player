@@ -81,7 +81,9 @@ fun SearchScreen(vm: AppViewModel, onClose: () -> Unit) {
                             color = if (f) Color.White else Palette.sub,
                             fontSize = 14.sp,
                             textAlign = TextAlign.End,
-                            modifier = Modifier.width(48.dp),
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.width(56.dp),
                         )
                         Spacer(Modifier.width(10.dp))
                         Logo(ch.logo, ch.name, Modifier.size(width = 52.dp, height = 36.dp))

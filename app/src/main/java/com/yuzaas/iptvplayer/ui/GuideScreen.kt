@@ -47,7 +47,14 @@ private const val SLOT = 30 * 60_000L
 private const val SLOTS = 4
 private const val WINDOW = SLOTS * SLOT
 private const val DAY = 24 * 3600_000L
-private val CH_W = 230.dp
+private val CH_W = 240.dp
+
+// Live picture-in-picture window in the guide header (MainScreen moves the player there)
+val GUIDE_PIP_W = 272.dp
+val GUIDE_PIP_H = 153.dp
+val GUIDE_PIP_TOP = 8.dp
+val GUIDE_PIP_END = 12.dp
+private val HEADER_H = 170.dp
 
 private fun floorSlot(t: Long): Long = t - (t % SLOT)
 
@@ -72,7 +79,7 @@ private fun buildBlocks(progs: List<Programme>, ws: Long, we: Long): List<Block>
 }
 
 @Composable
-fun GuideScreen(vm: AppViewModel, onClose: () -> Unit) {
+fun GuideScreen(vm: AppViewModel, onClose: () -> Unit, onMenu: () -> Unit) {
     val group = vm.currentGroup
     val list = remember(group, vm.channels, vm.favorites) { vm.channelsIn(group).ifEmpty { vm.channels } }
     val now by rememberNow(30_000)
@@ -113,9 +120,15 @@ fun GuideScreen(vm: AppViewModel, onClose: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().background(Palette.bg.copy(alpha = 0.97f))) {
-        GuideHeader(header, now)
-        Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().height(HEADER_H)) {
+            Box(Modifier.weight(1f).fillMaxHeight().background(Palette.bg)) {
+                GuideHeader(header, onMenu)
+            }
+            // transparent hole: the live video is drawn here by MainScreen
+            Spacer(Modifier.width(GUIDE_PIP_W + GUIDE_PIP_END + 12.dp))
+        }
+        Row(Modifier.fillMaxWidth().height(30.dp).background(Palette.bg), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 Fmt.day(windowStart),
                 color = LocalAccent.current,
@@ -132,7 +145,7 @@ fun GuideScreen(vm: AppViewModel, onClose: () -> Unit) {
                 )
             }
         }
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Palette.bg)) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 itemsIndexed(list, key = { _, c -> c.id }) { i, ch ->
                     GuideRow(
@@ -168,7 +181,7 @@ fun GuideScreen(vm: AppViewModel, onClose: () -> Unit) {
                         .offset(x = x)
                         .width(2.dp)
                         .fillMaxHeight()
-                        .background(LocalAccent.current),
+                        .background(LocalAccent.current.copy(alpha = 0.55f)),
                 )
             }
         }
@@ -205,8 +218,8 @@ fun GuideScreen(vm: AppViewModel, onClose: () -> Unit) {
 private class GuideMenu(val ch: Channel, val prog: Programme?, val row: Int, val blockStart: Long)
 
 @Composable
-private fun GuideHeader(h: Pair<Channel, Programme?>?, now: Long) {
-    Row(Modifier.fillMaxWidth().height(140.dp).padding(horizontal = 28.dp, vertical = 16.dp)) {
+private fun GuideHeader(h: Pair<Channel, Programme?>?, onMenu: () -> Unit) {
+    Row(Modifier.fillMaxSize().padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)) {
         Column(Modifier.weight(1f)) {
             if (h != null) {
                 val ch = h.first
@@ -236,7 +249,7 @@ private fun GuideHeader(h: Pair<Channel, Programme?>?, now: Long) {
                 Text(stringResource(R.string.menu_guide), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Text(Fmt.hm(now), color = Palette.text, fontSize = 22.sp)
+        TvButton("☰  " + stringResource(R.string.menu_title), modifier = Modifier.width(130.dp), onClick = onMenu)
     }
 }
 
@@ -278,7 +291,7 @@ private fun GuideRow(
             Modifier.width(CH_W).fillMaxHeight().padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${ch.number}", color = Palette.sub, fontSize = 13.sp, modifier = Modifier.width(34.dp))
+            Text("${ch.number}", color = Palette.sub, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(48.dp))
             Logo(ch.logo, ch.name, Modifier.size(width = 46.dp, height = 32.dp))
             Spacer(Modifier.width(8.dp))
             Text(ch.name, color = Palette.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -32,7 +32,7 @@ class Prefs(ctx: Context) {
 
     /** "" = system, "en", "bg" */
     var language: String
-        get() = str("language")
+        get() = str("language", "bg")
         set(v) = putStr("language", v)
 
     var accent: Int

@@ -44,7 +44,7 @@
     <string name="pin_required_first">Първо задайте родителски PIN</string>
 
     <string name="playlists_title">Плейлисти</string>
-    <string name="playlist_empty_hint">Добавете M3U линк или Xtream Codes акаунт, за да започнете.</string>
+    <string name="playlist_empty_hint">Добавете M3U линк или Xtream Codes акаунт. Най-лесно е от телефона – без писане с дистанционното.</string>
     <string name="playlist_add">Добави плейлиста</string>
     <string name="playlist_edit">Редакция</string>
     <string name="playlist_delete">Изтрий</string>
@@ -196,4 +196,6 @@
     <string name="phone_bad_backup">Това не е валиден архив на IPTV Player.</string>
     <string name="phone_restored">Архивът е възстановен: %1$d плейлисти</string>
     <string name="phone_added">Плейлистата е добавена: %1$s</string>
+    <string name="welcome_title">Добре дошли</string>
+    <string name="add_with_remote">Въведи с дистанционното</string>
 </resources>

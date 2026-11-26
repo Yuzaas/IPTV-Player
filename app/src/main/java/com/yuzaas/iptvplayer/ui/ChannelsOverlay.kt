@@ -380,9 +380,11 @@ private fun ChannelItem(
         Text(
             "${ch.number}",
             color = if (f) Color.White else Palette.sub,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(44.dp),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.width(54.dp),
         )
         Spacer(Modifier.width(10.dp))
         Logo(ch.logo, ch.name, Modifier.size(width = 58.dp, height = 40.dp))

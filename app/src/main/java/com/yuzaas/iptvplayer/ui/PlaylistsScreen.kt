@@ -65,89 +65,95 @@ fun PlaylistsScreen(vm: AppViewModel, onClose: () -> Unit) {
 
 @Composable
 private fun PlaylistList(vm: AppViewModel, onClose: () -> Unit, onAdd: () -> Unit, onEdit: (Playlist) -> Unit, onPhone: () -> Unit) {
-    val addFr = remember { FocusRequester() }
+    val firstFr = remember { FocusRequester() }
     var confirmId by remember { mutableStateOf<String?>(null) }
     BackHandler { onClose() }
-    LaunchedEffect(vm.playlists.size) { addFr.focusSoon() }
+    LaunchedEffect(vm.playlists.size) { firstFr.focusSoon() }
 
-    Box(Modifier.fillMaxSize().background(Palette.bg)) {
-        Column(
-            Modifier
-                .align(Alignment.TopCenter)
-                .width(820.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(top = 36.dp, bottom = 36.dp),
-        ) {
-            if (vm.playlists.isEmpty()) {
-                AppLogo(height = 64.dp, modifier = Modifier.padding(bottom = 28.dp))
-            }
-            PanelTitle(stringResource(R.string.playlists_title))
-            if (vm.playlists.isEmpty()) {
+    Box(Modifier.fillMaxSize().background(Palette.bg), contentAlignment = Alignment.Center) {
+        if (vm.playlists.isEmpty()) {
+            // First start: centered welcome card. "From phone" is first – typing URLs on a remote is painful.
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(620.dp)) {
+                AppLogo(height = 72.dp)
+                Spacer(Modifier.height(28.dp))
+                Text(stringResource(R.string.welcome_title), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.playlist_empty_hint),
                     color = Palette.sub,
                     fontSize = 16.sp,
-                    modifier = Modifier.padding(bottom = 16.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
+                Spacer(Modifier.height(28.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    TvButton(stringResource(R.string.phone_add), modifier = Modifier.width(250.dp), focusRequester = firstFr, onClick = onPhone)
+                    TvButton(stringResource(R.string.add_with_remote), modifier = Modifier.width(250.dp), onClick = onAdd)
+                }
             }
-            for (p in vm.playlists) {
-                val isActive = p.id == vm.active?.id
-                Row(
-                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TvRow(
-                        modifier = Modifier.weight(1f).height(56.dp),
-                        selected = isActive,
-                        idleColor = Palette.panel2,
-                        onClick = {
-                            vm.activate(p.id, force = false)
-                            onClose()
-                        },
-                    ) { f ->
-                        Column(Modifier.padding(horizontal = 14.dp)) {
-                            Text(
-                                p.name,
-                                color = Color.White,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val type = if (p.type == PlaylistType.XTREAM) stringResource(R.string.form_xtream) else stringResource(R.string.form_m3u)
-                            val extra = if (isActive) "  •  " + stringResource(R.string.playlist_channels, vm.channels.size) else ""
-                            Text(type + extra, color = if (f) Color(0xE6FFFFFF) else Palette.sub, fontSize = 13.sp)
-                        }
-                    }
-                    TvButton(stringResource(R.string.playlist_refresh), modifier = Modifier.width(130.dp)) {
-                        if (isActive) vm.refreshActive() else vm.activate(p.id, force = true)
-                    }
-                    TvButton(stringResource(R.string.playlist_edit), modifier = Modifier.width(130.dp)) {
-                        onEdit(p)
-                    }
-                    TvButton(
-                        if (confirmId == p.id) stringResource(R.string.confirm) else stringResource(R.string.playlist_delete),
-                        modifier = Modifier.width(130.dp),
+        } else {
+            Column(
+                Modifier
+                    .width(780.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 28.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 14.dp)) {
+                    Text(stringResource(R.string.playlists_title), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    AppLogo(height = 30.dp)
+                }
+                vm.playlists.forEachIndexed { idx, p ->
+                    val isActive = p.id == vm.active?.id
+                    Row(
+                        Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (confirmId == p.id) {
-                            confirmId = null
-                            vm.deletePlaylist(p.id)
-                        } else {
-                            confirmId = p.id
+                        TvRow(
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            selected = isActive,
+                            idleColor = Palette.panel2,
+                            focusRequester = if (idx == 0) firstFr else null,
+                            onClick = {
+                                vm.activate(p.id, force = false)
+                                onClose()
+                            },
+                        ) { f ->
+                            Column(Modifier.padding(horizontal = 14.dp)) {
+                                Text(
+                                    (if (isActive) "● " else "") + p.name,
+                                    color = Color.White,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                val type = if (p.type == PlaylistType.XTREAM) stringResource(R.string.form_xtream) else stringResource(R.string.form_m3u)
+                                val extra = if (isActive) "  •  " + stringResource(R.string.playlist_channels, vm.channels.size) else ""
+                                Text(type + extra, color = if (f) Color(0xE6FFFFFF) else Palette.sub, fontSize = 13.sp)
+                            }
+                        }
+                        TvButton(stringResource(R.string.playlist_refresh), modifier = Modifier.width(112.dp)) {
+                            if (isActive) vm.refreshActive() else vm.activate(p.id, force = true)
+                        }
+                        TvButton(stringResource(R.string.playlist_edit), modifier = Modifier.width(112.dp)) { onEdit(p) }
+                        TvButton(
+                            if (confirmId == p.id) stringResource(R.string.confirm) else stringResource(R.string.playlist_delete),
+                            modifier = Modifier.width(112.dp),
+                        ) {
+                            if (confirmId == p.id) {
+                                confirmId = null
+                                vm.deletePlaylist(p.id)
+                            } else {
+                                confirmId = p.id
+                            }
                         }
                     }
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TvButton(
-                    "+  " + stringResource(R.string.playlist_add),
-                    modifier = Modifier.width(280.dp),
-                    focusRequester = addFr,
-                    onClick = onAdd,
-                )
-                TvButton(stringResource(R.string.phone_add), modifier = Modifier.width(300.dp), onClick = onPhone)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvButton(stringResource(R.string.phone_add), modifier = Modifier.width(250.dp), onClick = onPhone)
+                    TvButton("+  " + stringResource(R.string.add_with_remote), modifier = Modifier.width(250.dp), onClick = onAdd)
+                }
             }
         }
     }

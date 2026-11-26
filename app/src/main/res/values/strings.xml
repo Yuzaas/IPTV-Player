@@ -44,7 +44,7 @@
     <string name="pin_required_first">Set a parental PIN first</string>
 
     <string name="playlists_title">Playlists</string>
-    <string name="playlist_empty_hint">Add an M3U link or an Xtream Codes account to start.</string>
+    <string name="playlist_empty_hint">Add an M3U link or an Xtream Codes account. The easiest way is from your phone – no typing with the remote.</string>
     <string name="playlist_add">Add playlist</string>
     <string name="playlist_edit">Edit</string>
     <string name="playlist_delete">Delete</string>
@@ -196,4 +196,6 @@
     <string name="phone_bad_backup">This is not a valid IPTV Player backup.</string>
     <string name="phone_restored">Backup restored: %1$d playlists</string>
     <string name="phone_added">Playlist added: %1$s</string>
+    <string name="welcome_title">Welcome</string>
+    <string name="add_with_remote">Enter with the remote</string>
 </resources>
