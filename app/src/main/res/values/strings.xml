@@ -100,4 +100,7 @@
     <string name="search_title">Search channels</string>
     <string name="search_hint">Channel name (OK to type)</string>
     <string name="search_empty">Nothing found</string>
+    <string name="set_log">Diagnostics log</string>
+    <string name="log_clear">Clear</string>
+    <string name="log_file">File: %1$s</string>
 </resources>

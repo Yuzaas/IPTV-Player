@@ -15,7 +15,9 @@ import com.yuzaas.iptvplayer.data.Prefs
 import com.yuzaas.iptvplayer.data.Programme
 import com.yuzaas.iptvplayer.data.Repository
 import com.yuzaas.iptvplayer.player.PlayerController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -23,6 +25,9 @@ import kotlinx.coroutines.withContext
 const val G_FAV = "\u0001fav"
 const val G_RECENT = "\u0001recent"
 const val G_ALL = "\u0001all"
+
+private const val TAG = "App"
+private const val BACKGROUND_DELAY_MS = 5_000L
 
 data class ToastMsg(val text: String, val id: Long = System.nanoTime())
 data class ArchiveInfo(val channel: Channel, val programme: Programme)
@@ -108,11 +113,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun activate(id: String, force: Boolean) {
         val pl = playlists.firstOrNull { it.id == id } ?: return
+        AppLog.i(TAG, "activate playlist '${pl.name}' (${pl.type}) force=$force")
         if (active?.id != pl.id) {
             ctl.stop()
             current = null
             archive = null
             channels = emptyList()
+            byId = emptyMap()
             groups = emptyList()
             epgMap = emptyMap()
             currentGroup = G_ALL
@@ -122,50 +129,143 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         favorites = prefs.favorites(pl.id)
         recent = prefs.recent(pl.id)
         locked = prefs.locked(pl.id)
-        load(pl, force, autoplayAfter = current == null)
+        if (force) refresh(pl, playAfter = current == null) else startup(pl)
     }
 
-    private fun load(pl: Playlist, force: Boolean, autoplayAfter: Boolean) {
+    /**
+     * Fast start: play the last channel immediately (before reading anything),
+     * show cached channels, and only after the stream is running refresh
+     * the playlist and the EPG in the background.
+     */
+    private fun startup(pl: Playlist) {
+        loadJob?.cancel()
+        val t0 = System.currentTimeMillis()
+        val last = prefs.lastChannelFull(pl.id)
+        if (current == null && prefs.autoplay && last != null && last.group !in locked) {
+            AppLog.i(TAG, "startup: instant play of last channel '${last.name}'")
+            play(last, prefs.lastGroup(pl.id).ifEmpty { G_ALL })
+        }
+        loadJob = viewModelScope.launch {
+            val cached = repo.cachedChannels(pl)
+            if (active?.id != pl.id) return@launch
+            if (cached != null) {
+                applyChannels(cached)
+                AppLog.i(TAG, "startup: ${cached.size} channels from cache in ${System.currentTimeMillis() - t0} ms")
+                if (current == null) autoplayFrom(pl)
+            } else {
+                AppLog.i(TAG, "startup: no cache yet, downloading playlist first")
+                if (!fetchPlaylist(pl)) return@launch
+                if (current == null) autoplayFrom(pl)
+            }
+
+            if (current != null) {
+                ctl.awaitStarted(20_000)
+                AppLog.i(TAG, "startup: playback running after ${System.currentTimeMillis() - t0} ms, starting background work")
+            }
+            rebuildEpgMap(pl)
+
+            if (current != null) delay(BACKGROUND_DELAY_MS)
+            if (cached != null && repo.isPlaylistStale(pl)) {
+                AppLog.i(TAG, "background: playlist cache is stale, refreshing")
+                fetchPlaylist(pl)
+                rebuildEpgMap(pl)
+            }
+            updateEpg(pl, force = false)
+        }
+    }
+
+    /** Manual refresh / new or edited playlist: download now. */
+    private fun refresh(pl: Playlist, playAfter: Boolean) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            loading = true
-            try {
-                val list = repo.channels(pl, force)
-                if (active?.id != pl.id) return@launch
-                channels = list
-                byId = list.associateBy { it.id }
-                val gs = LinkedHashSet<String>()
-                list.forEach { gs += it.group }
-                groups = gs.toList()
-                epgMap = withContext(Dispatchers.IO) { repo.epgMap(pl.id, list) }
-                epgVersion++
-                if (autoplayAfter && current == null && prefs.autoplay) {
-                    val last = byId[prefs.lastChannel(pl.id)]
-                    val target = last ?: list.firstOrNull { it.group !in locked }
-                    if (target != null && target.group !in locked) play(target, G_ALL)
-                }
-            } catch (e: Exception) {
-                showToast(R.string.error_load, e.message ?: e.javaClass.simpleName)
-            } finally {
-                loading = false
-            }
-            updateEpg(pl, force)
+            if (!fetchPlaylist(pl)) return@launch
+            if (playAfter && current == null) autoplayFrom(pl)
+            rebuildEpgMap(pl)
+            updateEpg(pl, force = true)
         }
+    }
+
+    private suspend fun fetchPlaylist(pl: Playlist): Boolean {
+        loading = true
+        val t0 = System.currentTimeMillis()
+        try {
+            val list = repo.fetchChannels(pl)
+            if (active?.id != pl.id) return false
+            applyChannels(list)
+            AppLog.i(TAG, "playlist '${pl.name}': ${list.size} channels, ${groups.size} groups in ${System.currentTimeMillis() - t0} ms")
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.e(TAG, "playlist '${pl.name}' download failed after ${System.currentTimeMillis() - t0} ms", e)
+            showToast(R.string.error_load, AppLog.mask(e.message ?: e.javaClass.simpleName))
+            return false
+        } finally {
+            loading = false
+        }
+    }
+
+    private fun applyChannels(list: List<Channel>) {
+        channels = list
+        byId = list.associateBy { it.id }
+        val gs = LinkedHashSet<String>()
+        list.forEach { gs += it.group }
+        groups = gs.toList()
+        // The channel started from prefs may have changed in the new playlist
+        val cur = current
+        if (cur != null && archive == null) {
+            val fresh = byId[cur.id]
+            if (fresh != null && fresh != cur) {
+                current = fresh
+                if (fresh.url != cur.url) {
+                    AppLog.i(TAG, "current channel URL changed in playlist, restarting stream")
+                    ctl.play(fresh.url, uaFor(fresh), fresh.referrer, live = true)
+                }
+            }
+        }
+    }
+
+    private fun autoplayFrom(pl: Playlist) {
+        if (!prefs.autoplay) return
+        val target = byId[prefs.lastChannel(pl.id)] ?: channels.firstOrNull { it.group !in locked }
+        if (target != null && target.group !in locked) play(target, G_ALL)
+    }
+
+    private suspend fun rebuildEpgMap(pl: Playlist) {
+        val list = channels
+        epgMap = withContext(Dispatchers.IO) {
+            try {
+                repo.epgMap(pl.id, list)
+            } catch (e: Exception) {
+                AppLog.e("EPG", "mapping failed", e)
+                emptyMap()
+            }
+        }
+        epgVersion++
     }
 
     private suspend fun updateEpg(pl: Playlist, force: Boolean) {
         epgLoading = true
+        val t0 = System.currentTimeMillis()
         try {
             val n = repo.updateEpg(pl, force)
-            if (n >= 0) {
-                epgMap = withContext(Dispatchers.IO) { repo.epgMap(pl.id, channels) }
-                epgVersion++
-                if (force) showToast(R.string.epg_updated, n)
-            } else if (n == -2 && force) {
-                showToast(R.string.epg_none)
+            when {
+                n >= 0 -> {
+                    AppLog.i("EPG", "updated: $n programmes in ${System.currentTimeMillis() - t0} ms")
+                    rebuildEpgMap(pl)
+                    if (force) showToast(R.string.epg_updated, n)
+                }
+                n == -1 -> AppLog.i("EPG", "still fresh, update skipped")
+                else -> {
+                    AppLog.w("EPG", "no EPG source for this playlist")
+                    if (force) showToast(R.string.epg_none)
+                }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            showToast(R.string.error_epg, e.message ?: e.javaClass.simpleName)
+            AppLog.e("EPG", "update failed after ${System.currentTimeMillis() - t0} ms", e)
+            showToast(R.string.error_epg, AppLog.mask(e.message ?: e.javaClass.simpleName))
         } finally {
             epgLoading = false
         }
@@ -178,7 +278,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshActive() {
         val pl = active ?: return
-        load(pl, force = true, autoplayAfter = false)
+        refresh(pl, playAfter = false)
     }
 
     fun savePlaylist(p: Playlist) {
@@ -189,7 +289,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.savePlaylists(l)
         if (i >= 0 && active?.id == p.id) {
             active = p
-            load(p, force = true, autoplayAfter = false)
+            refresh(p, playAfter = false)
         } else if (i < 0) {
             activate(p.id, force = true)
         }
@@ -243,6 +343,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun play(ch: Channel, group: String = currentGroup) {
+        AppLog.i(TAG, "channel ${ch.number} '${ch.name}'")
         withGroupPin(ch.group) {
             currentGroup = group
             current = ch
@@ -251,6 +352,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val pl = active
             if (pl != null) {
                 prefs.saveLastChannel(pl.id, ch.id)
+                prefs.saveLastChannelFull(pl.id, ch)
+                prefs.saveLastGroup(pl.id, group)
                 val r = recent.toMutableList()
                 r.remove(ch.id)
                 r.add(0, ch.id)
@@ -262,6 +365,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun playArchive(ch: Channel, p: Programme) {
+        AppLog.i(TAG, "archive '${ch.name}' ${p.title} (${ch.catchupType})")
         val now = System.currentTimeMillis()
         val url = Catchup.url(ch, repo.unshift(p.start), repo.unshift(p.stop), now)
         if (url == null) {

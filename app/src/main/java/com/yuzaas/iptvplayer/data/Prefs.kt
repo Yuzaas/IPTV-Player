@@ -80,6 +80,15 @@ class Prefs(ctx: Context) {
     fun lastChannel(pid: String) = str("last_$pid")
     fun saveLastChannel(pid: String, id: String) = putStr("last_$pid", id)
 
+    /** Full last channel, so it can start before the playlist cache is even read. */
+    fun lastChannelFull(pid: String): Channel? = str("lastfull_$pid").takeIf { it.isNotEmpty() }?.let {
+        runCatching { Channel.fromJson(org.json.JSONObject(it)) }.getOrNull()
+    }
+    fun saveLastChannelFull(pid: String, ch: Channel) = putStr("lastfull_$pid", ch.toJson().toString())
+
+    fun lastGroup(pid: String) = str("lastgrp_$pid")
+    fun saveLastGroup(pid: String, g: String) = putStr("lastgrp_$pid", g)
+
     fun autoEpg(pid: String) = str("autoepg_$pid")
     fun saveAutoEpg(pid: String, url: String) = putStr("autoepg_$pid", url)
 
@@ -88,7 +97,7 @@ class Prefs(ctx: Context) {
 
     fun removePlaylistData(pid: String) {
         val e = sp.edit()
-        for (k in listOf("fav_", "recent_", "lock_", "last_", "autoepg_")) e.remove(k + pid)
+        for (k in listOf("fav_", "recent_", "lock_", "last_", "lastfull_", "lastgrp_", "autoepg_")) e.remove(k + pid)
         e.remove("ts_pl_$pid").remove("ts_epg_$pid")
         e.apply()
     }

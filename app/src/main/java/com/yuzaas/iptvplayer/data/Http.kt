@@ -27,6 +27,7 @@ object Http {
         if (!resp.isSuccessful) {
             val code = resp.code
             resp.close()
+            com.yuzaas.iptvplayer.AppLog.w("HTTP", "$code ${resp.message} for ${com.yuzaas.iptvplayer.AppLog.mask(url)}")
             throw IOException("HTTP $code")
         }
         return resp

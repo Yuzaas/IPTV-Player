@@ -1,6 +1,7 @@
 package com.yuzaas.iptvplayer.data
 
 import android.content.Context
+import com.yuzaas.iptvplayer.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -31,25 +32,20 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
 
     // ---------------------------------------------------------------- channels
 
-    suspend fun channels(pl: Playlist, force: Boolean): List<Channel> = withContext(Dispatchers.IO) {
-        val f = cacheFile(pl.id)
-        val fresh = System.currentTimeMillis() - prefs.stamp("pl_${pl.id}") < PLAYLIST_TTL
-        if (!force && fresh) {
-            val cached = readCache(f)
-            if (cached != null) return@withContext cached
-        }
-        try {
-            val list = fetch(pl)
-            writeCache(f, list)
-            prefs.saveStamp("pl_${pl.id}", System.currentTimeMillis())
-            list
-        } catch (e: Exception) {
-            if (!force) {
-                val cached = readCache(f)
-                if (cached != null) return@withContext cached
-            }
-            throw e
-        }
+    /** Channels from the local cache, regardless of age. null = no cache yet. */
+    suspend fun cachedChannels(pl: Playlist): List<Channel>? = withContext(Dispatchers.IO) {
+        readCache(cacheFile(pl.id))
+    }
+
+    fun isPlaylistStale(pl: Playlist): Boolean =
+        System.currentTimeMillis() - prefs.stamp("pl_${pl.id}") >= PLAYLIST_TTL
+
+    /** Downloads the playlist and replaces the cache. */
+    suspend fun fetchChannels(pl: Playlist): List<Channel> = withContext(Dispatchers.IO) {
+        val list = fetch(pl)
+        writeCache(cacheFile(pl.id), list)
+        prefs.saveStamp("pl_${pl.id}", System.currentTimeMillis())
+        list
     }
 
     private fun fetch(pl: Playlist): List<Channel> {
@@ -133,6 +129,8 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
             var loaded = 0
             var lastError: Exception? = null
             for (u in sources) {
+                val t0 = System.currentTimeMillis()
+                val before = w.count
                 try {
                     Http.open(u, uaFor(pl)).use { resp ->
                         val body = resp.body ?: throw IOException("Empty EPG response")
@@ -145,8 +143,10 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
                         )
                     }
                     loaded++
+                    AppLog.i("EPG", "source ${AppLog.mask(u)}: ${w.count - before} programmes in ${System.currentTimeMillis() - t0} ms")
                 } catch (e: Exception) {
                     lastError = e
+                    AppLog.e("EPG", "source ${AppLog.mask(u)} failed after ${System.currentTimeMillis() - t0} ms", e)
                 }
             }
             if (loaded == 0) throw (lastError ?: IOException("EPG failed"))
@@ -185,6 +185,7 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
             byLoose.putIfAbsent(normLoose(name), id)
         }
         val out = HashMap<String, String>()
+        val t0 = System.currentTimeMillis()
         for (c in channels) {
             val id = when {
                 c.tvgId.isNotEmpty() && c.tvgId in ids -> c.tvgId
@@ -196,6 +197,7 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
             }
             if (id != null) out[c.id] = id
         }
+        AppLog.i("EPG", "matched ${out.size}/${channels.size} channels to guide (${ids.size} guide ids) in ${System.currentTimeMillis() - t0} ms")
         return out
     }
 

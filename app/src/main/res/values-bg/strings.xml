@@ -100,4 +100,7 @@
     <string name="search_title">Търсене на канали</string>
     <string name="search_hint">Име на канал (OK за писане)</string>
     <string name="search_empty">Няма резултати</string>
+    <string name="set_log">Дневник (лог)</string>
+    <string name="log_clear">Изчисти</string>
+    <string name="log_file">Файл: %1$s</string>
 </resources>

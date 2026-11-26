@@ -32,6 +32,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.font.FontFamily
+import com.yuzaas.iptvplayer.AppLog
 import com.yuzaas.iptvplayer.AppViewModel
 import com.yuzaas.iptvplayer.BuildConfig
 import com.yuzaas.iptvplayer.R
@@ -43,6 +47,8 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit, onLanguageChanged: () 
 
     if (sub == 1) {
         LockedGroupsScreen(vm, onClose = { sub = 0 })
+    } else if (sub == 2) {
+        LogScreen(onClose = { sub = 0 })
     } else {
         SettingsList(
             vm = vm,
@@ -50,6 +56,7 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit, onLanguageChanged: () 
             onLanguageChanged = onLanguageChanged,
             onNewPin = { newPin = true },
             onLockedGroups = { sub = 1 },
+            onLog = { sub = 2 },
         )
     }
     if (newPin) {
@@ -116,6 +123,7 @@ private fun SettingsList(
     onLanguageChanged: () -> Unit,
     onNewPin: () -> Unit,
     onLockedGroups: () -> Unit,
+    onLog: () -> Unit,
 ) {
     val fr = remember { FocusRequester() }
     BackHandler { onClose() }
@@ -199,6 +207,7 @@ private fun SettingsList(
                     if (!vm.pinSet) vm.showToast(R.string.pin_required_first) else vm.requirePin { onLockedGroups() }
                 },
             )
+            SettingRow(stringResource(R.string.set_log), "", onNext = onLog)
             SettingRow(stringResource(R.string.set_about), BuildConfig.VERSION_NAME, onNext = {})
         }
     }
@@ -223,6 +232,49 @@ private fun LockedGroupsScreen(vm: AppViewModel, onClose: () -> Unit) {
                         focusRequester = if (i == 0) fr else null,
                         onNext = { vm.toggleLock(g) },
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LogScreen(onClose: () -> Unit) {
+    val fr = remember { FocusRequester() }
+    val version = AppLog.version
+    val lines = remember(version) { AppLog.snapshot().asReversed() }
+    BackHandler { onClose() }
+    LaunchedEffect(Unit) { fr.focusSoon() }
+    Box(Modifier.fillMaxSize().background(Palette.bg)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                PanelTitle(stringResource(R.string.set_log), Modifier.weight(1f))
+                TvButton(stringResource(R.string.log_clear), modifier = Modifier.width(160.dp), focusRequester = fr) {
+                    AppLog.clear()
+                }
+            }
+            Text(
+                stringResource(R.string.log_file, AppLog.path),
+                color = Palette.dim,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                itemsIndexed(lines) { _, line ->
+                    val color = when {
+                        line.contains(" E/") -> Color(0xFFF87171)
+                        line.contains(" W/") -> Color(0xFFFBBF24)
+                        else -> Palette.text
+                    }
+                    TvRow(modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp), onClick = {}) { f ->
+                        Text(
+                            line,
+                            color = if (f) Color.White else color,
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
                 }
             }
         }

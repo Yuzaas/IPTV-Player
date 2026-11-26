@@ -3,11 +3,13 @@ package com.yuzaas.iptvplayer.player
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.Format
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -20,6 +22,9 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
+import com.yuzaas.iptvplayer.AppLog
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(UnstableApi::class)
 class PlayerController(private val ctx: Context, bufferMode: Int) {
@@ -35,6 +40,9 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
     private val handler = Handler(Looper.getMainLooper())
     private var request: Request? = null
     private var retries = 0
+    private var startedAt = 0L
+    private var readyLogged = false
+    private var rebuffers = 0
 
     var buffering by mutableStateOf(false)
         private set
@@ -51,8 +59,22 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
             if (playbackState == Player.STATE_READY) {
                 retries = 0
                 error = null
+                if (!readyLogged) {
+                    readyLogged = true
+                    AppLog.i(
+                        TAG,
+                        "ready in ${SystemClock.elapsedRealtime() - startedAt} ms | video ${fmt(player.videoFormat)} | audio ${fmt(player.audioFormat)}",
+                    )
+                }
             }
-            if (playbackState == Player.STATE_ENDED && request?.live == true) scheduleRetry()
+            if (playbackState == Player.STATE_BUFFERING && readyLogged) {
+                rebuffers++
+                AppLog.w(TAG, "rebuffering #$rebuffers")
+            }
+            if (playbackState == Player.STATE_ENDED) {
+                AppLog.w(TAG, "stream ended (live=${request?.live})")
+                if (request?.live == true) scheduleRetry()
+            }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -101,6 +123,10 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
         handler.removeCallbacks(retryRunnable)
         request = r
         error = null
+        startedAt = SystemClock.elapsedRealtime()
+        readyLogged = false
+        rebuffers = 0
+        AppLog.i(TAG, "play ${if (r.live) "live" else "archive"} hls=${r.forceHls} ua=${r.userAgent.take(40)} ${r.url}")
         val headers = HashMap<String, String>()
         if (r.referrer.isNotBlank()) headers["Referer"] = r.referrer
         val dataSource = DefaultHttpDataSource.Factory()
@@ -120,6 +146,7 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
 
     private fun handleError(e: PlaybackException) {
         val r = request ?: return
+        AppLog.e(TAG, "error ${e.errorCodeName} (retry ${retries}/$MAX_RETRIES) ${r.url}", e)
         if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
             player.seekToDefaultPosition()
             player.prepare()
@@ -133,6 +160,7 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
         }
         if (unrecognized && !r.forceHls) {
             // Stream without .m3u8 extension that is actually HLS
+            AppLog.w(TAG, "unrecognized container, retrying as HLS")
             start(r.copy(forceHls = true))
             return
         }
@@ -141,6 +169,7 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
         } else {
             buffering = false
             error = e.errorCodeName
+            AppLog.e(TAG, "giving up after $MAX_RETRIES retries")
         }
     }
 
@@ -149,6 +178,23 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
         buffering = true
         handler.removeCallbacks(retryRunnable)
         handler.postDelayed(retryRunnable, 1500L * retries)
+    }
+
+    /** Suspends until the stream plays (or fails / times out). */
+    suspend fun awaitStarted(timeoutMs: Long) {
+        withTimeoutOrNull(timeoutMs) {
+            while (!isPlaying && error == null) delay(250)
+        }
+    }
+
+    private fun fmt(f: Format?): String {
+        if (f == null) return "-"
+        val sb = StringBuilder(f.sampleMimeType ?: "?")
+        if (f.codecs != null) sb.append(" (").append(f.codecs).append(')')
+        if (f.width > 0) sb.append(' ').append(f.width).append('x').append(f.height)
+        if (f.frameRate > 0) sb.append(" @").append(f.frameRate.toInt()).append("fps")
+        if (f.channelCount > 0) sb.append(' ').append(f.channelCount).append("ch")
+        return sb.toString()
     }
 
     fun togglePause() {
@@ -190,5 +236,6 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
 
     companion object {
         private const val MAX_RETRIES = 6
+        private const val TAG = "Player"
     }
 }
