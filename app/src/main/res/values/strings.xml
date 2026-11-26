@@ -136,4 +136,17 @@
     <string name="fb_close">Close</string>
     <string name="fb_bug_template">What happened:\n\nWhat did you expect:\n\nChannel / time:</string>
     <string name="fb_idea_template">My suggestion:</string>
+    <string name="rename_channel">Rename</string>
+    <string name="reset_name">Original name</string>
+    <string name="move_channel">Move</string>
+    <string name="move_hint">▲/▼ move · OK save</string>
+    <string name="hide_channel">Hide channel</string>
+    <string name="hide_group">Hide group</string>
+    <string name="hidden_title">Hidden channels &amp; groups</string>
+    <string name="hidden_hint">Press OK to show an item again.</string>
+    <string name="group_prefix">Group</string>
+    <string name="channel_hidden">Channel hidden (Settings → Hidden)</string>
+    <string name="channel_shown">Channel visible again</string>
+    <string name="group_hidden">Group hidden (Settings → Hidden)</string>
+    <string name="group_shown">Group visible again</string>
 </resources>

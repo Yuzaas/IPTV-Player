@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -53,7 +54,7 @@ import com.yuzaas.iptvplayer.data.Programme
 fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> Unit) {
     var group by remember { mutableStateOf(vm.currentGroup) }
     var showGroups by remember { mutableStateOf(startWithGroups) }
-    val list = remember(group, vm.channels, vm.favorites, vm.recent) { vm.channelsIn(group) }
+    val baseList = remember(group, vm.channels, vm.favorites, vm.recent, vm.overrides) { vm.channelsIn(group) }
     var focused by remember { mutableStateOf<Channel?>(null) }
     val listState = rememberLazyListState()
     val itemFr = remember { FocusRequester() }
@@ -61,10 +62,24 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
     var focusToken by remember { mutableIntStateOf(0) }
     val now by rememberNow(30_000)
     var menuFor by remember { mutableStateOf<Channel?>(null) }
+    var renaming by remember { mutableStateOf<Channel?>(null) }
+    var moving by remember { mutableStateOf<Channel?>(null) }
+    val moveList = remember { mutableStateListOf<Channel>() }
     val scope = rememberCoroutineScope()
 
+    val list: List<Channel> = if (moving != null) moveList else baseList
+
+    fun finishMove() {
+        if (moving != null) {
+            vm.saveOrder(group, moveList.map { it.id })
+            moving = null
+        }
+    }
+
     BackHandler {
-        if (showGroups && list.isNotEmpty()) {
+        if (moving != null) {
+            finishMove()
+        } else if (showGroups && list.isNotEmpty()) {
             showGroups = false
             focusToken++
         } else {
@@ -106,7 +121,32 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
                 .fillMaxHeight()
                 .background(Palette.panel)
                 .onPreviewKeyEvent { e ->
-                    if (e.isDown() && e.code() == AKey.KEYCODE_DPAD_LEFT && !showGroups) {
+                    val mv = moving
+                    if (mv != null) {
+                        val idx = moveList.indexOfFirst { it.id == mv.id }
+                        val code = e.code()
+                        if (e.isOk()) {
+                            if (!e.isDown()) finishMove()
+                            true
+                        } else if (code == AKey.KEYCODE_DPAD_UP || code == AKey.KEYCODE_DPAD_DOWN) {
+                            if (e.isDown() && idx >= 0) {
+                                val to = if (code == AKey.KEYCODE_DPAD_UP) idx - 1 else idx + 1
+                                if (to in moveList.indices) {
+                                    val item = moveList.removeAt(idx)
+                                    moveList.add(to, item)
+                                    targetIdx = to
+                                    val vis = listState.layoutInfo.visibleItemsInfo
+                                    if (vis.isNotEmpty() && (to <= vis.first().index || to >= vis.last().index)) {
+                                        scope.launch { listState.scrollToItem((to - 4).coerceAtLeast(0)) }
+                                    }
+                                }
+                            }
+                            true
+                        } else {
+                            // left/right are blocked while moving
+                            code == AKey.KEYCODE_DPAD_LEFT || code == AKey.KEYCODE_DPAD_RIGHT
+                        }
+                    } else if (e.isDown() && e.code() == AKey.KEYCODE_DPAD_LEFT && !showGroups) {
                         showGroups = true
                         true
                     } else {
@@ -127,6 +167,10 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                if (moving != null) {
+                    Text(stringResource(R.string.move_hint), color = LocalAccent.current, fontSize = 13.sp)
+                    Spacer(Modifier.width(12.dp))
+                }
                 Text("${list.size}", color = Palette.dim, fontSize = 14.sp)
                 Spacer(Modifier.width(16.dp))
                 Text(Fmt.hm(now), color = Palette.sub, fontSize = 18.sp)
@@ -149,7 +193,7 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
                         vm = vm,
                         ch = ch,
                         now = now,
-                        isCurrent = ch.id == vm.current?.id,
+                        isCurrent = ch.id == vm.current?.id || ch.id == moving?.id,
                         focusRequester = if (i == targetIdx) itemFr else null,
                         onFocus = { focused = ch },
                         onLong = { menuFor = ch },
@@ -176,6 +220,16 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
                 vm.play(m, group)
                 onClose()
             },
+            onRename = { renaming = m },
+            onMove = if (vm.canReorder(group)) {
+                {
+                    moveList.clear()
+                    moveList.addAll(baseList)
+                    moving = m
+                }
+            } else {
+                null
+            },
             onDismiss = {
                 menuFor = null
                 val idx = list.indexOfFirst { it.id == m.id }
@@ -185,6 +239,22 @@ fun ChannelsOverlay(vm: AppViewModel, startWithGroups: Boolean, onClose: () -> U
                 }
             },
             onArchive = onClose,
+        )
+    }
+    val r = renaming
+    if (r != null) {
+        RenameDialog(
+            current = r.name,
+            original = vm.originalName(r.id),
+            onSave = { vm.renameChannel(r, it) },
+            onDismiss = {
+                renaming = null
+                val idx = list.indexOfFirst { it.id == r.id }
+                if (idx >= 0) {
+                    targetIdx = idx
+                    scope.launch { itemFr.focusSoon() }
+                }
+            },
         )
     }
     }
@@ -199,6 +269,8 @@ fun ChannelContextMenu(
     onDismiss: () -> Unit,
     onArchive: () -> Unit,
     extra: List<MenuAction> = emptyList(),
+    onRename: (() -> Unit)? = null,
+    onMove: (() -> Unit)? = null,
 ) {
     val actions = ArrayList<MenuAction>()
     actions += MenuAction(stringResource(R.string.action_play), onPlay)
@@ -212,6 +284,10 @@ fun ChannelContextMenu(
     actions += MenuAction(stringResource(if (vm.isFavorite(ch)) R.string.fav_remove else R.string.fav_add)) {
         vm.toggleFavorite(ch)
     }
+    if (onMove != null) actions += MenuAction(stringResource(R.string.move_channel), onMove)
+    if (onRename != null) actions += MenuAction(stringResource(R.string.rename_channel), onRename)
+    actions += MenuAction(stringResource(R.string.hide_channel)) { vm.setChannelHidden(ch.id, true) }
+    actions += MenuAction(stringResource(R.string.hide_group) + ": " + groupLabel(ch.group)) { vm.setGroupHidden(ch.group, true) }
     val lockLabel = stringResource(if (vm.isLockedGroup(ch.group)) R.string.unlock_group else R.string.lock_group)
     val needPin = stringResource(R.string.pin_required_first)
     actions += MenuAction("$lockLabel: ${groupLabel(ch.group)}") {
@@ -382,6 +458,35 @@ private fun DetailPane(vm: AppViewModel, ch: Channel?, now: Long, modifier: Modi
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun RenameDialog(current: String, original: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(current) }
+    BackHandler { onDismiss() }
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .width(480.dp)
+                .background(Palette.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                .padding(22.dp),
+        ) {
+            Text(stringResource(R.string.rename_channel), color = Palette.text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Text(original, color = Palette.dim, fontSize = 13.sp, modifier = Modifier.padding(bottom = 10.dp))
+            TvTextField(stringResource(R.string.form_name), text, { text = it }, Modifier.fillMaxWidth(), startEditing = true)
+            Row(Modifier.padding(top = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                TvButton(stringResource(R.string.form_save), modifier = Modifier.width(140.dp)) {
+                    onSave(text)
+                    onDismiss()
+                }
+                TvButton(stringResource(R.string.reset_name), modifier = Modifier.width(150.dp)) {
+                    onSave("")
+                    onDismiss()
+                }
+                TvButton(stringResource(R.string.form_cancel), modifier = Modifier.width(140.dp), onClick = onDismiss)
             }
         }
     }

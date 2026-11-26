@@ -136,4 +136,17 @@
     <string name="fb_close">Затвори</string>
     <string name="fb_bug_template">Какво се случи:\n\nКакво очаквахте:\n\nКанал / час:</string>
     <string name="fb_idea_template">Моето предложение:</string>
+    <string name="rename_channel">Преименувай</string>
+    <string name="reset_name">Оригинално име</string>
+    <string name="move_channel">Премести</string>
+    <string name="move_hint">▲/▼ местене · OK запис</string>
+    <string name="hide_channel">Скрий канала</string>
+    <string name="hide_group">Скрий групата</string>
+    <string name="hidden_title">Скрити канали и групи</string>
+    <string name="hidden_hint">Натиснете OK, за да покажете отново.</string>
+    <string name="group_prefix">Група</string>
+    <string name="channel_hidden">Каналът е скрит (Настройки → Скрити)</string>
+    <string name="channel_shown">Каналът е видим отново</string>
+    <string name="group_hidden">Групата е скрита (Настройки → Скрити)</string>
+    <string name="group_shown">Групата е видима отново</string>
 </resources>

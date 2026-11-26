@@ -23,8 +23,13 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
 
     private val dbs = HashMap<String, EpgDb>()
 
+    private val libs = HashMap<String, LibraryDb>()
+
     @Synchronized
     fun db(pid: String): EpgDb = dbs.getOrPut(pid) { EpgDb(ctx, "epg_$pid.db") }
+
+    @Synchronized
+    fun lib(pid: String): LibraryDb = libs.getOrPut(pid) { LibraryDb(ctx, "lib_$pid.db") }
 
     private fun cacheFile(pid: String) = File(ctx.filesDir, "channels_$pid.jsonl")
 
@@ -34,7 +39,15 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
 
     /** Channels from the local cache, regardless of age. null = no cache yet. */
     suspend fun cachedChannels(pl: Playlist): List<Channel>? = withContext(Dispatchers.IO) {
-        readCache(cacheFile(pl.id))
+        val lib = lib(pl.id)
+        if (lib.hasChannels()) return@withContext lib.loadChannels()
+        // one-time migration from the old JSON-lines cache
+        val f = cacheFile(pl.id)
+        val old = readCache(f) ?: return@withContext null
+        lib.replaceChannels(old)
+        f.delete()
+        AppLog.i("Library", "migrated ${old.size} channels from JSON cache to SQLite")
+        old
     }
 
     fun isPlaylistStale(pl: Playlist): Boolean =
@@ -43,7 +56,7 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
     /** Downloads the playlist and replaces the cache. */
     suspend fun fetchChannels(pl: Playlist): List<Channel> = withContext(Dispatchers.IO) {
         val list = fetch(pl)
-        writeCache(cacheFile(pl.id), list)
+        lib(pl.id).replaceChannels(list)
         prefs.saveStamp("pl_${pl.id}", System.currentTimeMillis())
         list
     }
@@ -99,8 +112,10 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
     fun deletePlaylistData(pid: String) {
         synchronized(this) {
             dbs.remove(pid)?.close()
+            libs.remove(pid)?.close()
         }
         ctx.deleteDatabase("epg_$pid.db")
+        ctx.deleteDatabase("lib_$pid.db")
         cacheFile(pid).delete()
         prefs.removePlaylistData(pid)
     }
@@ -115,7 +130,7 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
     }
 
     /** @return number of programmes, -1 = skipped (still fresh), -2 = no source */
-    suspend fun updateEpg(pl: Playlist, force: Boolean): Int = withContext(Dispatchers.IO) {
+    suspend fun updateEpg(pl: Playlist, channels: List<Channel>, force: Boolean): Int = withContext(Dispatchers.IO) {
         val sources = epgSources(pl)
         if (sources.isEmpty()) return@withContext -2
         val db = db(pl.id)
@@ -125,6 +140,24 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
         val now = System.currentTimeMillis()
         val minStop = now - 8 * DAY
         val maxStart = now + 10 * DAY
+        // Only keep guide data for channels that exist in the playlist (big XMLTV files
+        // often carry thousands of foreign channels -> much faster import, smaller DB).
+        val wantIds = HashSet<String>()
+        val wantNames = HashSet<String>()
+        for (c in channels) {
+            if (c.tvgId.isNotEmpty()) wantIds += c.tvgId.lowercase()
+            if (c.tvgName.isNotEmpty()) wantNames += norm(c.tvgName)
+            wantNames += norm(c.name)
+            wantNames += normLoose(c.name)
+        }
+        val filter = channels.isNotEmpty()
+        val decided = HashMap<String, Boolean>()
+        val namesSeen = HashMap<String, MutableList<String>>()
+        fun keep(id: String): Boolean = decided.getOrPut(id) {
+            !filter || id.lowercase() in wantIds ||
+                namesSeen[id]?.any { norm(it) in wantNames || normLoose(it) in wantNames } == true
+        }
+        var skipped = 0
         val count = db.replaceAll { w ->
             var loaded = 0
             var lastError: Exception? = null
@@ -136,9 +169,15 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
                         val body = resp.body ?: throw IOException("Empty EPG response")
                         Xmltv.parse(
                             maybeGzip(body.byteStream()),
-                            onChannel = { id, name -> w.channel(id, name) },
+                            onChannel = { id, name ->
+                                namesSeen.getOrPut(id) { ArrayList(2) }.add(name)
+                                decided.remove(id)
+                                if (keep(id)) w.channel(id, name)
+                            },
                             onProgramme = { ch, s, e, t, d ->
-                                if (e > minStop && s < maxStart) w.programme(ch, s, e, t, d.take(1500))
+                                if (e > minStop && s < maxStart) {
+                                    if (keep(ch)) w.programme(ch, s, e, t, d.take(1500)) else skipped++
+                                }
                             },
                         )
                     }
@@ -152,6 +191,7 @@ class Repository(private val ctx: Context, val prefs: Prefs) {
             if (loaded == 0) throw (lastError ?: IOException("EPG failed"))
         }
         prefs.saveStamp("epg_${pl.id}", System.currentTimeMillis())
+        AppLog.i("EPG", "kept $count programmes, skipped $skipped for channels not in the playlist")
         count
     }
 

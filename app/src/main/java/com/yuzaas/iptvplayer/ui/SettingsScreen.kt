@@ -51,6 +51,8 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit, onLanguageChanged: () 
         LogScreen(onClose = { sub = 0 })
     } else if (sub == 3) {
         AboutScreen(vm, onClose = { sub = 0 })
+    } else if (sub == 4) {
+        HiddenScreen(vm, onClose = { sub = 0 })
     } else {
         SettingsList(
             vm = vm,
@@ -60,6 +62,7 @@ fun SettingsScreen(vm: AppViewModel, onClose: () -> Unit, onLanguageChanged: () 
             onLockedGroups = { sub = 1 },
             onLog = { sub = 2 },
             onAbout = { sub = 3 },
+            onHidden = { sub = 4 },
         )
     }
     if (newPin) {
@@ -128,6 +131,7 @@ private fun SettingsList(
     onLockedGroups: () -> Unit,
     onLog: () -> Unit,
     onAbout: () -> Unit,
+    onHidden: () -> Unit,
 ) {
     val fr = remember { FocusRequester() }
     BackHandler { onClose() }
@@ -211,6 +215,11 @@ private fun SettingsList(
                     if (!vm.pinSet) vm.showToast(R.string.pin_required_first) else vm.requirePin { onLockedGroups() }
                 },
             )
+            SettingRow(
+                stringResource(R.string.hidden_title),
+                "${vm.hiddenChannels().size + vm.hiddenGroups.size}",
+                onNext = onHidden,
+            )
             SettingRow(stringResource(R.string.set_log), "", onNext = onLog)
             SettingRow(stringResource(R.string.set_about), BuildConfig.VERSION_NAME, onNext = onAbout)
         }
@@ -279,6 +288,43 @@ private fun LogScreen(onClose: () -> Unit) {
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HiddenScreen(vm: AppViewModel, onClose: () -> Unit) {
+    val fr = remember { FocusRequester() }
+    BackHandler { onClose() }
+    LaunchedEffect(Unit) { fr.focusSoon() }
+    val groups = vm.hiddenGroups.toList().sorted()
+    val chans = vm.hiddenChannels()
+    val groupPrefix = stringResource(R.string.group_prefix)
+    Box(Modifier.fillMaxSize().background(Palette.bg)) {
+        Column(Modifier.align(Alignment.TopCenter).width(720.dp).padding(top = 32.dp)) {
+            PanelTitle(stringResource(R.string.hidden_title))
+            Text(stringResource(R.string.hidden_hint), color = Palette.sub, fontSize = 14.sp, modifier = Modifier.padding(bottom = 12.dp))
+            if (groups.isEmpty() && chans.isEmpty()) {
+                Text(stringResource(R.string.list_empty), color = Palette.sub, fontSize = 15.sp)
+            }
+            LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
+                itemsIndexed(groups) { i, g ->
+                    SettingRow(
+                        label = "$groupPrefix: ${groupLabel(g)}",
+                        value = "",
+                        focusRequester = if (i == 0) fr else null,
+                        onNext = { vm.setGroupHidden(g, false) },
+                    )
+                }
+                itemsIndexed(chans) { i, c ->
+                    SettingRow(
+                        label = "${c.number}  ${c.name}",
+                        value = groupLabel(c.group),
+                        focusRequester = if (groups.isEmpty() && i == 0) fr else null,
+                        onNext = { vm.setChannelHidden(c.id, false) },
+                    )
                 }
             }
         }

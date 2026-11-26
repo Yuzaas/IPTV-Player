@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.yuzaas.iptvplayer.data.Catchup
 import com.yuzaas.iptvplayer.data.Channel
+import com.yuzaas.iptvplayer.data.ChannelOverride
 import com.yuzaas.iptvplayer.data.Http
 import com.yuzaas.iptvplayer.data.Playlist
 import com.yuzaas.iptvplayer.data.Prefs
@@ -42,7 +43,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var active by mutableStateOf<Playlist?>(null)
         private set
+    /** Visible channels: hidden ones removed, custom names applied. */
     var channels by mutableStateOf<List<Channel>>(emptyList())
+        private set
+    /** Raw playlist as downloaded. */
+    var allChannels by mutableStateOf<List<Channel>>(emptyList())
+        private set
+    var hiddenGroups by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var overrides by mutableStateOf<Map<String, ChannelOverride>>(emptyMap())
         private set
     var groups by mutableStateOf<List<String>>(emptyList())
         private set
@@ -119,8 +128,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             current = null
             archive = null
             channels = emptyList()
+            allChannels = emptyList()
             byId = emptyMap()
             groups = emptyList()
+            overrides = emptyMap()
+            hiddenGroups = emptySet()
             epgMap = emptyMap()
             currentGroup = G_ALL
         }
@@ -146,6 +158,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             play(last, prefs.lastGroup(pl.id).ifEmpty { G_ALL })
         }
         loadJob = viewModelScope.launch {
+            loadOverrides(pl)
             val cached = repo.cachedChannels(pl)
             if (active?.id != pl.id) return@launch
             if (cached != null) {
@@ -185,7 +198,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private suspend fun loadOverrides(pl: Playlist) {
+        val lib = repo.lib(pl.id)
+        val (ov, hg) = withContext(Dispatchers.IO) {
+            try {
+                lib.overrides() to lib.hiddenGroups()
+            } catch (e: Exception) {
+                AppLog.e(TAG, "loading channel edits failed", e)
+                emptyMap<String, ChannelOverride>() to emptySet<String>()
+            }
+        }
+        overrides = ov
+        hiddenGroups = hg
+    }
+
     private suspend fun fetchPlaylist(pl: Playlist): Boolean {
+        if (overrides.isEmpty()) loadOverrides(pl)
         loading = true
         val t0 = System.currentTimeMillis()
         try {
@@ -206,11 +234,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun applyChannels(list: List<Channel>) {
-        channels = list
-        byId = list.associateBy { it.id }
-        val gs = LinkedHashSet<String>()
-        list.forEach { gs += it.group }
-        groups = gs.toList()
+        allChannels = list
+        rebuildVisible()
         // The channel started from prefs may have changed in the new playlist
         val cur = current
         if (cur != null && archive == null) {
@@ -225,6 +250,88 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Applies hidden/renamed/hidden-group edits on top of the raw playlist. */
+    private fun rebuildVisible() {
+        val ov = overrides
+        val hg = hiddenGroups
+        val vis = ArrayList<Channel>(allChannels.size)
+        for (c in allChannels) {
+            val o = ov[c.id]
+            if (o?.hidden == true || c.group in hg) continue
+            vis += if (o?.name != null) c.copy(name = o.name) else c
+        }
+        channels = vis
+        byId = vis.associateBy { it.id }
+        val gs = LinkedHashSet<String>()
+        vis.forEach { gs += it.group }
+        groups = gs.toList()
+    }
+
+    // ---------------------------------------------------------------- channel management
+
+    private fun storeOverride(id: String, o: ChannelOverride) {
+        val pl = active ?: return
+        val empty = o.name == null && !o.hidden && o.sort == null
+        overrides = if (empty) overrides - id else overrides + (id to o)
+        rebuildVisible()
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repo.lib(pl.id).saveOverride(id, o)
+            } catch (e: Exception) {
+                AppLog.e(TAG, "saving channel edit failed", e)
+            }
+        }
+    }
+
+    fun originalName(id: String): String = allChannels.firstOrNull { it.id == id }?.name ?: ""
+
+    fun renameChannel(ch: Channel, name: String) {
+        val clean = name.trim()
+        val orig = originalName(ch.id)
+        val o = (overrides[ch.id] ?: ChannelOverride()).copy(name = if (clean.isEmpty() || clean == orig) null else clean)
+        AppLog.i(TAG, "rename '${orig}' -> '${o.name ?: orig}'")
+        storeOverride(ch.id, o)
+        if (current?.id == ch.id) current = byId[ch.id] ?: current
+    }
+
+    fun setChannelHidden(id: String, hidden: Boolean) {
+        storeOverride(id, (overrides[id] ?: ChannelOverride()).copy(hidden = hidden))
+        showToast(if (hidden) R.string.channel_hidden else R.string.channel_shown)
+    }
+
+    fun setGroupHidden(group: String, hidden: Boolean) {
+        val pl = active ?: return
+        hiddenGroups = if (hidden) hiddenGroups + group else hiddenGroups - group
+        rebuildVisible()
+        viewModelScope.launch(Dispatchers.IO) { repo.lib(pl.id).setGroupHidden(group, hidden) }
+        showToast(if (hidden) R.string.group_hidden else R.string.group_shown)
+    }
+
+    fun hiddenChannels(): List<Channel> = allChannels.filter { overrides[it.id]?.hidden == true }
+
+    fun canReorder(group: String) = group != G_ALL && group != G_RECENT
+
+    /** Saves a new order for a group (or the favorites list). */
+    fun saveOrder(group: String, ids: List<String>) {
+        val pl = active ?: return
+        if (group == G_FAV) {
+            favorites = ids
+            prefs.saveFavorites(pl.id, ids)
+            return
+        }
+        val m = overrides.toMutableMap()
+        ids.forEachIndexed { i, id -> m[id] = (m[id] ?: ChannelOverride()).copy(sort = i) }
+        overrides = m
+        val snapshot = m.toMap()
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repo.lib(pl.id).saveOrder(ids, snapshot)
+            } catch (e: Exception) {
+                AppLog.e(TAG, "saving order failed", e)
+            }
+        }
+    }
+
     private fun autoplayFrom(pl: Playlist) {
         if (!prefs.autoplay) return
         val target = byId[prefs.lastChannel(pl.id)] ?: channels.firstOrNull { it.group !in locked }
@@ -232,7 +339,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun rebuildEpgMap(pl: Playlist) {
-        val list = channels
+        val list = allChannels
         epgMap = withContext(Dispatchers.IO) {
             try {
                 repo.epgMap(pl.id, list)
@@ -248,7 +355,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         epgLoading = true
         val t0 = System.currentTimeMillis()
         try {
-            val n = repo.updateEpg(pl, force)
+            val n = repo.updateEpg(pl, allChannels, force)
             when {
                 n >= 0 -> {
                     AppLog.i("EPG", "updated: $n programmes in ${System.currentTimeMillis() - t0} ms")
@@ -319,7 +426,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         G_ALL -> channels
         G_FAV -> favorites.mapNotNull { byId[it] }
         G_RECENT -> recent.mapNotNull { byId[it] }
-        else -> channels.filter { it.group == group }
+        else -> {
+            val l = channels.filter { it.group == group }
+            val ov = overrides
+            if (l.none { ov[it.id]?.sort != null }) {
+                l
+            } else {
+                l.withIndex().sortedBy { (i, c) -> ov[c.id]?.sort ?: (1_000_000 + i) }.map { it.value }
+            }
+        }
     }
 
     fun isFavorite(ch: Channel) = ch.id in favorites
