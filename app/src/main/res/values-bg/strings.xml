@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">IPTV Player</string>
+    <string name="app_name">BG IPTV Player</string>
 
     <string name="menu_guide">ТВ програма</string>
     <string name="menu_channels">Канали</string>
@@ -193,7 +193,7 @@
     <string name="phone_hint">Сканирайте кода с телефон в същата Wi-Fi мрежа или отворете адреса в браузъра му:</string>
     <string name="phone_note">Работи само докато този екран е отворен. От страницата можете да добавите плейлиста, да изтеглите архив или да възстановите от архив. Родителският PIN не се включва в архива.</string>
     <string name="phone_failed">Не е открита мрежова връзка.</string>
-    <string name="phone_bad_backup">Това не е валиден архив на IPTV Player.</string>
+    <string name="phone_bad_backup">Това не е валиден архив на BG IPTV Player.</string>
     <string name="phone_restored">Архивът е възстановен: %1$d плейлисти</string>
     <string name="phone_added">Плейлистата е добавена: %1$s</string>
     <string name="welcome_title">Добре дошли</string>

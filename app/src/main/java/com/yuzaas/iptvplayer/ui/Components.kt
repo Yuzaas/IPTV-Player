@@ -377,30 +377,29 @@ fun PanelTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Brand logo: mark + "IPTV / PLAYER" wordmark. */
+/** Brand logo: TV mark with shevitsa strip + "BG IPTV / PLAYER" wordmark. */
 @Composable
 fun AppLogo(modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 40.dp) {
+    val h = height.value
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Image(
             painter = painterResource(R.drawable.logo_mark),
             contentDescription = null,
-            modifier = Modifier.height(height).width(height * 62f / 52f),
+            modifier = Modifier.height(height).width(height * 54f / 47f),
         )
-        Spacer(Modifier.width(height * 0.3f))
+        Spacer(Modifier.width(height * 0.32f))
         Column {
-            Text(
-                "IPTV",
-                color = Color.White,
-                fontSize = (height.value * 0.5f).sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = (height.value * 0.52f).sp,
-            )
+            Row {
+                Text("BG", color = Color(0xFFD62839), fontSize = (h * 0.5f).sp, fontWeight = FontWeight.Bold, lineHeight = (h * 0.52f).sp)
+                Spacer(Modifier.width(height * 0.14f))
+                Text("IPTV", color = Color.White, fontSize = (h * 0.5f).sp, fontWeight = FontWeight.Bold, lineHeight = (h * 0.52f).sp)
+            }
             Text(
                 "PLAYER",
                 color = Color(0xFF7FB3FF),
-                fontSize = (height.value * 0.26f).sp,
-                letterSpacing = (height.value * 0.08f).sp,
-                lineHeight = (height.value * 0.3f).sp,
+                fontSize = (h * 0.24f).sp,
+                letterSpacing = (h * 0.09f).sp,
+                lineHeight = (h * 0.3f).sp,
             )
         }
     }

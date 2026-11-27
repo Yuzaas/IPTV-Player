@@ -1,4 +1,4 @@
-# IPTV Player (Android TV)
+# BG IPTV Player (Android TV)
 
 <p><img src="branding/banner.png" width="480" alt="IPTV Player"> <img src="branding/icon.png" width="120" alt="icon"></p>
 

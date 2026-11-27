@@ -110,7 +110,7 @@ private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replac
 private fun phonePage(vm: AppViewModel): String {
     val names = vm.playlists.joinToString("") { "<li>${esc(it.name)} <small>(${it.type})</small></li>" }
     return """<!DOCTYPE html><html lang="bg"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>IPTV Player</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>BG IPTV Player</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#0b0d12;color:#eef1f6;margin:0;padding:18px;max-width:560px;margin:auto}
 h1{font-size:22px;margin:4px 0 14px}h2{font-size:17px;margin:22px 0 8px;color:#7fb3ff}
@@ -120,7 +120,7 @@ button,.btn{display:inline-block;margin-top:14px;padding:12px 18px;border:0;bord
 .card{background:#12151d;border-radius:12px;padding:14px 16px;margin-bottom:14px}#msg{margin-top:10px;color:#14c8b0}
 small{color:#6b7280}ul{padding-left:18px}
 </style></head><body>
-<h1>IPTV Player</h1>
+<h1>BG IPTV Player</h1>
 <div class="card"><h2>Добави плейлиста / Add playlist</h2>
 <form id="pl">
 <label>Тип / Type</label><select name="type" id="type"><option value="m3u">M3U</option><option value="xtream">Xtream Codes</option></select>

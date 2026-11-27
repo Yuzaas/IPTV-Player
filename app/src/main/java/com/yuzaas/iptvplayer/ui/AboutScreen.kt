@@ -136,7 +136,7 @@ private fun InfoLine(label: String, value: String) {
 // ------------------------------------------------------------------ feedback
 
 private fun diagnostics(vm: AppViewModel): String = buildString {
-    append("App: IPTV Player ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n")
+    append("App: BG IPTV Player ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n")
     append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
         .append(", Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
     vm.active?.let { append("Playlist: ").append(it.type).append(", ").append(vm.channels.size).append(" ch\n") }
@@ -157,15 +157,15 @@ private fun buildMail(ctx: Context, vm: AppViewModel, kind: FeedbackKind, proble
     val diag = diagnostics(vm)
     return when (kind) {
         FeedbackKind.BUG -> Mail(
-            "[IPTV Player] Bug ${BuildConfig.VERSION_NAME}",
+            "[BG IPTV Player] Bug ${BuildConfig.VERSION_NAME}",
             ctx.getString(R.string.fb_bug_template) + "\n\n---\n" + diag +
                 (if (problems > 0) "Log:\n" + recentProblems(problems) else ""),
         )
         FeedbackKind.IDEA -> Mail(
-            "[IPTV Player] Suggestion",
+            "[BG IPTV Player] Suggestion",
             ctx.getString(R.string.fb_idea_template) + "\n\n---\n" + diag,
         )
-        FeedbackKind.CONTACT -> Mail("[IPTV Player]", "\n\n---\n" + diag)
+        FeedbackKind.CONTACT -> Mail("[BG IPTV Player]", "\n\n---\n" + diag)
     }
 }
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">IPTV Player</string>
+    <string name="app_name">BG IPTV Player</string>
 
     <string name="menu_guide">TV guide</string>
     <string name="menu_channels">Channels</string>
@@ -193,7 +193,7 @@
     <string name="phone_hint">Scan the code with a phone in the same Wi-Fi network, or open this address in its browser:</string>
     <string name="phone_note">Works only while this screen is open. From the page you can add a playlist, download a backup or restore one. The parental PIN is not included in backups.</string>
     <string name="phone_failed">No network connection found.</string>
-    <string name="phone_bad_backup">This is not a valid IPTV Player backup.</string>
+    <string name="phone_bad_backup">This is not a valid BG IPTV Player backup.</string>
     <string name="phone_restored">Backup restored: %1$d playlists</string>
     <string name="phone_added">Playlist added: %1$s</string>
     <string name="welcome_title">Welcome</string>

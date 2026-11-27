@@ -73,9 +73,12 @@ private fun PlaylistList(vm: AppViewModel, onClose: () -> Unit, onAdd: () -> Uni
     Box(Modifier.fillMaxSize().background(Palette.bg), contentAlignment = Alignment.Center) {
         if (vm.playlists.isEmpty()) {
             // First start: centered welcome card. "From phone" is first – typing URLs on a remote is painful.
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(620.dp)) {
-                AppLogo(height = 72.dp)
-                Spacer(Modifier.height(28.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.width(640.dp).align(Alignment.TopCenter).padding(top = 64.dp),
+            ) {
+                AppLogo(height = 110.dp)
+                Spacer(Modifier.height(64.dp))
                 Text(stringResource(R.string.welcome_title), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Text(
