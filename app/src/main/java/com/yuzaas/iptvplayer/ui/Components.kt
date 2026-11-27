@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
@@ -377,7 +378,7 @@ fun PanelTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Brand logo: TV mark with shevitsa strip + "BG IPTV / PLAYER" wordmark. */
+/** Brand logo: TV mark with shevitsa strip + "BG IPTV" over a horizontally stretched "PLAYER". */
 @Composable
 fun AppLogo(modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 40.dp) {
     val h = height.value
@@ -388,19 +389,38 @@ fun AppLogo(modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp =
             modifier = Modifier.height(height).width(height * 54f / 47f),
         )
         Spacer(Modifier.width(height * 0.32f))
-        Column {
-            Row {
-                Text("BG", color = Color(0xFFD62839), fontSize = (h * 0.5f).sp, fontWeight = FontWeight.Bold, lineHeight = (h * 0.52f).sp)
-                Spacer(Modifier.width(height * 0.14f))
-                Text("IPTV", color = Color.White, fontSize = (h * 0.5f).sp, fontWeight = FontWeight.Bold, lineHeight = (h * 0.52f).sp)
+        // "PLAYER" is stretched horizontally so it ends exactly under the end of "BG IPTV"
+        androidx.compose.ui.layout.Layout(
+            content = {
+                Row {
+                    Text("BG", color = Color(0xFFD62839), fontSize = (h * 0.5f).sp, fontWeight = FontWeight.Bold, lineHeight = (h * 0.52f).sp)
+                    Spacer(Modifier.width(height * 0.14f))
+                    Text("IPTV", color = Color.White, fontSize = (h * 0.5f).sp, fontWeight = FontWeight.Bold, lineHeight = (h * 0.52f).sp)
+                }
+                Text(
+                    "PLAYER",
+                    color = Color(0xFF7FB3FF),
+                    fontSize = (h * 0.26f).sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.095.em,
+                    lineHeight = (h * 0.3f).sp,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            },
+        ) { measurables, _ ->
+            val loose = androidx.compose.ui.unit.Constraints()
+            val top = measurables[0].measure(loose)
+            val bottom = measurables[1].measure(loose)
+            val sx = if (bottom.width > 0) top.width.toFloat() / bottom.width else 1f
+            val gap = (h * 0.04f).dp.roundToPx()
+            layout(top.width, top.height + gap + bottom.height) {
+                top.place(0, 0)
+                bottom.placeWithLayer(0, top.height + gap) {
+                    scaleX = sx
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                }
             }
-            Text(
-                "PLAYER",
-                color = Color(0xFF7FB3FF),
-                fontSize = (h * 0.24f).sp,
-                letterSpacing = (h * 0.09f).sp,
-                lineHeight = (h * 0.3f).sp,
-            )
         }
     }
 }
