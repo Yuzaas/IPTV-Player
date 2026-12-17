@@ -32,6 +32,8 @@ const val G_ALL = "\u0001all"
 
 private const val TAG = "App"
 private const val BACKGROUND_DELAY_MS = 5_000L
+/** Bump when the terms change materially: users are asked to accept again. */
+const val TERMS_VERSION = 1
 
 data class ToastMsg(val text: String, val id: Long = System.nanoTime())
 data class ArchiveInfo(val channel: Channel, val programme: Programme)
@@ -100,6 +102,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var pinSet by mutableStateOf(prefs.pin.isNotEmpty())
         private set
+    var termsAccepted by mutableStateOf(prefs.termsVersion >= TERMS_VERSION)
+        private set
+
+    fun acceptTerms() {
+        prefs.termsVersion = TERMS_VERSION
+        termsAccepted = true
+        AppLog.i(TAG, "terms v$TERMS_VERSION accepted")
+    }
     /** Custom remote buttons: keycode -> RemoteAction name. */
     var keymap by mutableStateOf(prefs.keymap())
         private set

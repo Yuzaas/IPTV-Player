@@ -60,11 +60,17 @@ enum class FeedbackKind { BUG, IDEA, CONTACT }
 @Composable
 fun AboutScreen(vm: AppViewModel, onClose: () -> Unit) {
     var feedback by remember { mutableStateOf<FeedbackKind?>(null) }
+    var legal by remember { mutableStateOf<LegalDoc?>(null) }
+    val openDoc = legal
+    if (openDoc != null) {
+        LegalScreen(openDoc, onClose = { legal = null })
+        return
+    }
     val fr = remember { FocusRequester() }
     val cfg = LocalConfiguration.current
     val ctx = LocalContext.current
     BackHandler(enabled = feedback == null) { onClose() }
-    LaunchedEffect(feedback) { if (feedback == null) fr.focusSoon() }
+    LaunchedEffect(feedback, legal) { if (feedback == null) fr.focusSoon() }
 
     val dm = ctx.resources.displayMetrics
     val built = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(BuildConfig.BUILD_TIME)) }
@@ -117,6 +123,10 @@ fun AboutScreen(vm: AppViewModel, onClose: () -> Unit) {
                 TvButton(stringResource(R.string.fb_contact), modifier = Modifier.fillMaxWidth()) {
                     feedback = FeedbackKind.CONTACT
                 }
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.legal_title), color = Palette.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                TvButton(stringResource(R.string.legal_terms), modifier = Modifier.fillMaxWidth()) { legal = LegalDoc.TERMS }
+                TvButton(stringResource(R.string.legal_privacy), modifier = Modifier.fillMaxWidth()) { legal = LegalDoc.PRIVACY }
             }
         }
     }

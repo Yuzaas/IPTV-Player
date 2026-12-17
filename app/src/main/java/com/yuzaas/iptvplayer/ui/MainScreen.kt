@@ -58,6 +58,16 @@ enum class Panel { NONE, QUICK, QUICK_ACTIONS, CHANNELS, GROUPS, GUIDE, MENU, PL
 
 @Composable
 fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Unit) {
+    if (!vm.termsAccepted) {
+        var doc by remember { mutableStateOf(LegalDoc.TERMS) }
+        LegalScreen(
+            doc = doc,
+            onClose = onExit,
+            onAccept = { vm.acceptTerms() },
+            onOtherDoc = { doc = if (doc == LegalDoc.TERMS) LegalDoc.PRIVACY else LegalDoc.TERMS },
+        )
+        return
+    }
     var panel by remember { mutableStateOf(if (vm.playlists.isEmpty()) Panel.PLAYLISTS else Panel.NONE) }
     var infoTrigger by remember { mutableIntStateOf(0) }
     var infoVisible by remember { mutableStateOf(false) }

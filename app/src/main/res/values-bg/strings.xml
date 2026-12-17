@@ -198,4 +198,10 @@
     <string name="phone_added">Плейлистата е добавена: %1$s</string>
     <string name="welcome_title">Добре дошли</string>
     <string name="add_with_remote">Въведи с дистанционното</string>
+    <string name="legal_terms">Условия за ползване</string>
+    <string name="legal_privacy">Поверителност</string>
+    <string name="legal_title">Правна информация</string>
+    <string name="legal_first_run">Преди да започнете, прочетете и приемете условията. Приложението не съдържа телевизионни канали или друго съдържание.</string>
+    <string name="legal_accept">Приемам</string>
+    <string name="legal_scroll_hint">▲/▼ върху текста за превъртане</string>
 </resources>

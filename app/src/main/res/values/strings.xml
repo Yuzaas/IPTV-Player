@@ -198,4 +198,10 @@
     <string name="phone_added">Playlist added: %1$s</string>
     <string name="welcome_title">Welcome</string>
     <string name="add_with_remote">Enter with the remote</string>
+    <string name="legal_terms">Terms of use</string>
+    <string name="legal_privacy">Privacy policy</string>
+    <string name="legal_title">Legal</string>
+    <string name="legal_first_run">Before you start, please read and accept the terms. The app contains no TV channels or other content.</string>
+    <string name="legal_accept">I accept</string>
+    <string name="legal_scroll_hint">▲/▼ on the text to scroll</string>
 </resources>

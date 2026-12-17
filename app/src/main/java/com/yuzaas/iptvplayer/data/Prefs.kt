@@ -61,6 +61,11 @@ class Prefs(ctx: Context) {
         get() = int("epgShift", 0)
         set(v) = putInt("epgShift", v)
 
+    /** Version of the terms the user accepted (0 = never). */
+    var termsVersion: Int
+        get() = int("termsVersion", 0)
+        set(v) = putInt("termsVersion", v)
+
     var pin: String
         get() = str("pin")
         set(v) = putStr("pin", v)
