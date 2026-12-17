@@ -58,14 +58,21 @@ jobs:
           export KEYSTORE_PASSWORD=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n')
           export KEY_PASSWORD=$(printf '%s' "$KEY_PASSWORD" | tr -d ' \r\n')
           export KEY_ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d ' \r\n')
-          ./gradlew assembleRelease --stacktrace
-          mkdir -p out
-          cp app/build/outputs/apk/release/*.apk "out/IPTVPlayer-${VERSION_NAME}.apk"
+          ./gradlew assembleRelease bundleRelease --stacktrace
+          mkdir -p out play
+          cp app/build/outputs/apk/release/*.apk "out/BG-IPTV-Player-${VERSION_NAME}.apk"
+          cp app/build/outputs/bundle/release/*.aab "play/BG-IPTV-Player-${VERSION_NAME}.aab"
 
       - uses: actions/upload-artifact@v4
         with:
           name: IPTVPlayer-apk
           path: out/*.apk
+
+      # Upload this one to Google Play (Play Console only accepts .aab)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IPTVPlayer-google-play-aab
+          path: play/*.aab
 
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
