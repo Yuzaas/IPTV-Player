@@ -204,4 +204,7 @@
     <string name="legal_first_run">Преди да започнете, прочетете и приемете условията. Приложението не съдържа телевизионни канали или друго съдържание.</string>
     <string name="legal_accept">Приемам</string>
     <string name="legal_scroll_hint">▲/▼ върху текста за превъртане</string>
+    <string name="crash_title">Последния път приложението се затвори неочаквано. Да изпратим ли доклад, за да го поправим?</string>
+    <string name="crash_send">Изпрати доклад</string>
+    <string name="crash_later">Не, благодаря</string>
 </resources>

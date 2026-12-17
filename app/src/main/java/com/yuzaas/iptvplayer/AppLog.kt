@@ -54,11 +54,22 @@ object AppLog {
     fun w(tag: String, msg: String, t: Throwable? = null) = add("W", tag, msg, t)
     fun e(tag: String, msg: String, t: Throwable? = null) = add("E", tag, msg, t)
 
+    private val crashMarker: File? get() = file?.let { File(it.parentFile, "crash.pending") }
+
     /** Synchronous write — used from the uncaught exception handler. */
     fun crash(t: Throwable) {
         val line = format("E", "CRASH", "Uncaught exception", t)
         runCatching { file?.appendText(line + "\n") }
+        // remembered until the user decides whether to send a report on the next start
+        runCatching { crashMarker?.writeText(line.lines().drop(1).joinToString("\n").trim()) }
         Log.e("IPTV/CRASH", line)
+    }
+
+    /** Summary of a crash from the previous run (exception + top frames), or null. */
+    fun pendingCrash(): String? = runCatching { crashMarker?.takeIf { it.exists() }?.readText() }.getOrNull()
+
+    fun clearPendingCrash() {
+        runCatching { crashMarker?.delete() }
     }
 
     fun snapshot(): List<String> = synchronized(lines) { lines.toList() }

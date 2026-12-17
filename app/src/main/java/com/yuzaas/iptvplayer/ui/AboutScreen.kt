@@ -163,12 +163,13 @@ private fun recentProblems(count: Int): String =
 
 private class Mail(val subject: String, val body: String)
 
-private fun buildMail(ctx: Context, vm: AppViewModel, kind: FeedbackKind, problems: Int): Mail {
+private fun buildMail(ctx: Context, vm: AppViewModel, kind: FeedbackKind, problems: Int, crash: String = ""): Mail {
     val diag = diagnostics(vm)
     return when (kind) {
         FeedbackKind.BUG -> Mail(
             "[BG IPTV Player] Bug ${BuildConfig.VERSION_NAME}",
             ctx.getString(R.string.fb_bug_template) + "\n\n---\n" + diag +
+                (if (crash.isNotBlank()) "Crash:\n$crash\n" else "") +
                 (if (problems > 0) "Log:\n" + recentProblems(problems) else ""),
         )
         FeedbackKind.IDEA -> Mail(
@@ -203,7 +204,7 @@ private fun qr(text: String, size: Int): ImageBitmap? = try {
 }
 
 @Composable
-private fun FeedbackDialog(vm: AppViewModel, kind: FeedbackKind, onDismiss: () -> Unit) {
+fun FeedbackDialog(vm: AppViewModel, kind: FeedbackKind, onDismiss: () -> Unit, crash: String? = null) {
     val ctx = LocalContext.current
     val email = BuildConfig.SUPPORT_EMAIL
     val fr = remember { FocusRequester() }
@@ -216,8 +217,10 @@ private fun FeedbackDialog(vm: AppViewModel, kind: FeedbackKind, onDismiss: () -
             null
         } else {
             var result: ImageBitmap? = null
-            for (n in listOf(8, 5, 3, 1, 0)) {
-                val uri = mailtoUri(email, buildMail(ctx, vm, kind, n))
+            // a crash report keeps the crash summary first and drops log lines before shortening it
+            val tries = listOf(8 to 600, 5 to 600, 3 to 600, 1 to 400, 0 to 400, 0 to 200)
+            for ((n, cl) in tries) {
+                val uri = mailtoUri(email, buildMail(ctx, vm, kind, n, crash.orEmpty().take(cl)))
                 if (uri.length > 2200) continue
                 result = qr(uri, 600)
                 if (result != null) break
@@ -262,7 +265,7 @@ private fun FeedbackDialog(vm: AppViewModel, kind: FeedbackKind, onDismiss: () -
                     Text(email, color = LocalAccent.current, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(6.dp))
                     TvButton(stringResource(R.string.fb_open_mail), modifier = Modifier.fillMaxWidth(), focusRequester = fr) {
-                        val m = buildMail(ctx, vm, kind, 0)
+                        val m = buildMail(ctx, vm, kind, 0, crash.orEmpty())
                         val text = if (kind == FeedbackKind.BUG) {
                             m.body + "\n\nLog:\n" + AppLog.snapshot().takeLast(300).joinToString("\n")
                         } else {

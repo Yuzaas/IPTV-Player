@@ -48,6 +48,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.yuzaas.iptvplayer.AppLog
 import com.yuzaas.iptvplayer.AppViewModel
 import com.yuzaas.iptvplayer.R
 import com.yuzaas.iptvplayer.data.Channel
@@ -85,6 +86,9 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
     var okLong by remember { mutableStateOf(false) }
     var backLong by remember { mutableStateOf(false) }
     var trackDialog by remember { mutableIntStateOf(0) }
+    var crashInfo by remember { mutableStateOf(AppLog.pendingCrash()) }
+    var askCrash by remember { mutableStateOf(crashInfo != null) }
+    var reportOpen by remember { mutableStateOf(false) }
     var osdTrigger by remember { mutableIntStateOf(0) }
     var osdVisible by remember { mutableStateOf(false) }
     val vod = vm.vodPlaying
@@ -364,6 +368,10 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
                 startWithActions = panel == Panel.QUICK_ACTIONS,
                 onClose = { panel = Panel.NONE },
                 onOpen = { panel = it },
+                onReport = {
+                    panel = Panel.NONE
+                    reportOpen = true
+                },
             )
             Panel.CHANNELS, Panel.GROUPS -> ChannelsOverlay(
                 vm = vm,
@@ -391,6 +399,35 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
         LoadingBadge(vm)
 
         if (trackDialog != 0) TrackDialog(vm.ctl, trackDialog, onDismiss = { trackDialog = 0 })
+
+        // Crash on the previous run: ask once whether to send a report
+        if (askCrash) {
+            ContextMenu(
+                title = stringResource(R.string.crash_title),
+                actions = listOf(
+                    MenuAction(stringResource(R.string.crash_send)) { reportOpen = true },
+                    MenuAction(stringResource(R.string.crash_later)) {
+                        AppLog.clearPendingCrash()
+                        crashInfo = null
+                    },
+                ),
+                onDismiss = { askCrash = false },
+            )
+        }
+        if (reportOpen) {
+            FeedbackDialog(
+                vm,
+                FeedbackKind.BUG,
+                onDismiss = {
+                    reportOpen = false
+                    if (crashInfo != null) {
+                        AppLog.clearPendingCrash()
+                        crashInfo = null
+                    }
+                },
+                crash = crashInfo,
+            )
+        }
 
         if (vm.pinPrompt != null) {
             PinDialog(stringResource(R.string.pin_enter)) { vm.submitPin(it) }

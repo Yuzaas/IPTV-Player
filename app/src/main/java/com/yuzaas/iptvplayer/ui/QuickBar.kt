@@ -45,7 +45,7 @@ import com.yuzaas.iptvplayer.player.PlayerController
  * player actions below. Long OK opens it with the actions row focused.
  */
 @Composable
-fun QuickBar(vm: AppViewModel, startWithActions: Boolean, onClose: () -> Unit, onOpen: (Panel) -> Unit) {
+fun QuickBar(vm: AppViewModel, startWithActions: Boolean, onClose: () -> Unit, onOpen: (Panel) -> Unit, onReport: () -> Unit) {
     val recents = remember(vm.recent, vm.channels) { vm.channelsIn(G_RECENT).take(12) }
     val recentFr = remember { FocusRequester() }
     val actionFr = remember { FocusRequester() }
@@ -138,6 +138,7 @@ fun QuickBar(vm: AppViewModel, startWithActions: Boolean, onClose: () -> Unit, o
             actions += stringResource(R.string.subtitles) to { trackDialog = C.TRACK_TYPE_TEXT }
             actions += stringResource(scaleNames[vm.resize.coerceIn(0, 2)]) to { vm.changeResize((vm.resize + 1) % 3) }
             actions += stringResource(R.string.menu_multiscreen) to { onOpen(Panel.MULTI) }
+            actions += stringResource(R.string.fb_bug) to onReport
             actions += stringResource(R.string.menu_title) to { onOpen(Panel.MENU) }
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
