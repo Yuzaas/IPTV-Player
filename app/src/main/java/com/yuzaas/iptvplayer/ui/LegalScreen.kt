@@ -125,7 +125,7 @@ fun LegalScreen(
                 }
                 if (onOtherDoc != null) {
                     val other = if (doc == LegalDoc.TERMS) R.string.legal_privacy else R.string.legal_terms
-                    TvButton(stringResource(other), modifier = Modifier.width(260.dp), onClick = onOtherDoc)
+                    TvButton(stringResource(other), modifier = Modifier.width(300.dp), onClick = onOtherDoc)
                 }
                 TvButton(
                     stringResource(if (onAccept != null) R.string.menu_exit else R.string.fb_close),

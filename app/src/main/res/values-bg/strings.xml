@@ -18,7 +18,6 @@
 
     <string name="no_programme">Няма информация</string>
     <string name="next_prefix">Следва: %1$s</string>
-    <string name="archive_days">Архив: %1$d дни</string>
     <string name="archive_badge">АРХИВ</string>
     <string name="not_available">Не е налично</string>
     <string name="not_started">Предаването още не е започнало</string>
@@ -26,18 +25,17 @@
     <string name="playback_error">Грешка при възпроизвеждане</string>
     <string name="hint_menu">Задръжте „Назад“ (или MENU) за менюто</string>
 
-    <string name="loading_playlist">Зареждане на плейлистата…</string>
+    <string name="loading_playlist">Зареждане на плейлиста…</string>
     <string name="loading_epg">Обновяване на ТВ програмата…</string>
-    <string name="error_load">Неуспешно зареждане на плейлистата: %1$s</string>
+    <string name="error_load">Неуспешно зареждане на плейлиста: %1$s</string>
     <string name="error_epg">Неуспешно обновяване на ТВ програмата: %1$s</string>
-    <string name="epg_updated">ТВ програмата е обновена: %1$d предавания</string>
-    <string name="epg_none">Няма източник на ТВ програма за тази плейлиста</string>
+    <string name="epg_none">Няма източник на ТВ програма за този плейлист</string>
 
     <string name="fav_added">Добавен в любими</string>
     <string name="fav_removed">Премахнат от любими</string>
 
     <string name="pin_enter">Въведете PIN</string>
-    <string name="pin_new">Задайте нов 4-цифрен PIN</string>
+    <string name="pin_new">Задайте нов четирицифрен PIN</string>
     <string name="pin_wrong">Грешен PIN</string>
     <string name="pin_set_done">PIN кодът е зададен</string>
     <string name="pin_removed">PIN кодът е премахнат</string>
@@ -45,23 +43,22 @@
 
     <string name="playlists_title">Плейлисти</string>
     <string name="playlist_empty_hint">Добавете M3U линк или Xtream Codes акаунт. Най-лесно е от телефона – без писане с дистанционното.</string>
-    <string name="playlist_add">Добави плейлиста</string>
-    <string name="playlist_edit">Редакция</string>
+    <string name="playlist_add">Добави плейлист</string>
+    <string name="playlist_edit">Редактирай</string>
     <string name="playlist_delete">Изтрий</string>
     <string name="playlist_refresh">Обнови</string>
-    <string name="playlist_channels">%1$d канала</string>
     <string name="confirm">Сигурни ли сте?</string>
 
     <string name="form_type">Тип</string>
     <string name="form_m3u">M3U линк</string>
     <string name="form_xtream">Xtream Codes</string>
     <string name="form_name">Име</string>
-    <string name="form_url">URL на плейлистата</string>
+    <string name="form_url">URL адрес на плейлиста</string>
     <string name="form_server">Сървър (http://host:port)</string>
-    <string name="form_user">Потребител</string>
+    <string name="form_user">Потребителско име</string>
     <string name="form_pass">Парола</string>
     <string name="form_format">Формат на потока</string>
-    <string name="form_epg">EPG URL (по избор, XMLTV, .xml или .gz)</string>
+    <string name="form_epg">Адрес на ТВ програмата (EPG, по избор; XMLTV .xml или .gz)</string>
     <string name="form_ua">User-Agent (по избор)</string>
     <string name="form_save">Запази</string>
     <string name="form_cancel">Отказ</string>
@@ -70,9 +67,9 @@
     <string name="settings_title">Настройки</string>
     <string name="set_language">Език</string>
     <string name="lang_system">Системен</string>
-    <string name="set_theme">Цвят на акцента</string>
+    <string name="set_theme">Цвят на интерфейса</string>
     <string name="set_scale">Мащабиране на видеото</string>
-    <string name="scale_fit">Побиране</string>
+    <string name="scale_fit">Вписване</string>
     <string name="scale_zoom">Увеличение</string>
     <string name="scale_fill">Разтягане</string>
     <string name="set_buffer">Буфер</string>
@@ -80,7 +77,7 @@
     <string name="buffer_normal">Нормален</string>
     <string name="buffer_large">Голям (нестабилна мрежа)</string>
     <string name="set_invert">Обърнато превключване ▲/▼</string>
-    <string name="set_autoplay">Пускай последния канал при старт</string>
+    <string name="set_autoplay">Пускай последния канал при стартиране</string>
     <string name="set_epg_shift">Отместване на ТВ програмата</string>
     <string name="hours_short">%1$+d ч</string>
     <string name="set_epg_update">Обнови ТВ програмата сега</string>
@@ -105,24 +102,24 @@
     <string name="log_file">Файл: %1$s</string>
     <string name="fav_add">Добави в любими</string>
     <string name="fav_remove">Премахни от любими</string>
-    <string name="back_to_live">Към живо</string>
+    <string name="back_to_live">Обратно на живо</string>
     <string name="from_start">Гледай от началото</string>
     <string name="audio_track">Аудио</string>
     <string name="subtitles">Субтитри</string>
     <string name="menu_title">Меню</string>
-    <string name="no_tracks">Няма налични писти</string>
+    <string name="no_tracks">Няма налични варианти</string>
     <string name="action_play">Пусни</string>
     <string name="action_watch_archive">Гледай</string>
     <string name="lock_group">Заключи групата</string>
     <string name="unlock_group">Отключи групата</string>
-    <string name="about_tagline">Безплатен IPTV плеър за Android TV. Приложението не съдържа канали – добавяте собствена M3U плейлиста или Xtream Codes акаунт.</string>
+    <string name="about_tagline">Безплатен IPTV плеър за Android TV. Приложението не съдържа канали – добавяте собствен M3U плейлист или Xtream Codes акаунт.</string>
     <string name="about_version">Версия</string>
     <string name="about_device">Устройство</string>
     <string name="about_screen">Екран</string>
-    <string name="about_playlist">Плейлиста</string>
+    <string name="about_playlist">Плейлист</string>
     <string name="about_log">Лог файл</string>
     <string name="about_controls_title">Дистанционно</string>
-    <string name="about_controls">OK – бързо меню: последни канали, аудио, субтитри, мащаб\nЗадържане на OK – действия · върху канал: опции\n▲ / ▼, CH+ / CH− – следващ / предишен канал\n◄ – списък с канали (◄ пак – групи)\n► – предишно гледан канал\n◄ / ► в архив – −30 с / +30 с\n0–9 – канал по номер\nНазад – ТВ програма · задържане на Назад – цял екран / меню\nMENU – главно меню · GUIDE – ТВ програма · INFO – инфо лента</string>
+    <string name="about_controls">OK – бързо меню: последни канали, аудио, субтитри, мащаб\nЗадържане на OK – действия · върху канал: опции\n▲ / ▼, CH+ / CH− – следващ / предишен канал\n◄ – списък с канали (◄ отново – групи)\n► – предишно гледан канал\n◄ / ► в архив – −30 с / +30 с\n0–9 – канал по номер\n„Назад“ – ТВ програма · задържане на „Назад“ – цял екран / меню\nMENU – главно меню · GUIDE – ТВ програма · INFO – информационна лента</string>
     <string name="about_licenses_title">Компоненти с отворен код</string>
     <string name="about_licenses">AndroidX Media3 (ExoPlayer), Jetpack Compose, OkHttp, Coil, ZXing – Apache License 2.0\nШрифт Poppins (банер) – SIL Open Font License 1.1</string>
     <string name="about_feedback">Обратна връзка</string>
@@ -130,41 +127,41 @@
     <string name="fb_idea">Предложи подобрение</string>
     <string name="fb_contact">Пиши на автора</string>
     <string name="fb_scan">Сканирайте кода с телефона – ще се подготви имейл с данни за устройството и последните редове от лога. Или пишете на:</string>
-    <string name="fb_open_mail">Отвори имейл приложение (пълен лог)</string>
+    <string name="fb_open_mail">Отвори в имейл приложение (с пълния лог)</string>
     <string name="fb_no_mail_app">Няма имейл приложение на устройството – сканирайте QR кода</string>
     <string name="fb_not_configured">В тази версия не е зададен адрес за контакт.</string>
     <string name="fb_close">Затвори</string>
     <string name="fb_bug_template">Какво се случи:\n\nКакво очаквахте:\n\nКанал / час:</string>
     <string name="fb_idea_template">Моето предложение:</string>
     <string name="rename_channel">Преименувай</string>
-    <string name="reset_name">Оригинално име</string>
+    <string name="reset_name">Върни оригиналното име</string>
     <string name="move_channel">Премести</string>
-    <string name="move_hint">▲/▼ местене · OK запис</string>
+    <string name="move_hint">▲/▼ преместване · OK запазване</string>
     <string name="hide_channel">Скрий канала</string>
     <string name="hide_group">Скрий групата</string>
     <string name="hidden_title">Скрити канали и групи</string>
     <string name="hidden_hint">Натиснете OK, за да покажете отново.</string>
     <string name="group_prefix">Група</string>
-    <string name="channel_hidden">Каналът е скрит (Настройки → Скрити)</string>
+    <string name="channel_hidden">Каналът е скрит (Настройки → Скрити канали и групи)</string>
     <string name="channel_shown">Каналът е видим отново</string>
-    <string name="group_hidden">Групата е скрита (Настройки → Скрити)</string>
+    <string name="group_hidden">Групата е скрита (Настройки → Скрити канали и групи)</string>
     <string name="group_shown">Групата е видима отново</string>
     <string name="menu_movies">Филми</string>
     <string name="menu_series">Сериали</string>
     <string name="menu_recordings">Записи</string>
-    <string name="menu_multiscreen">Мулти-екран</string>
+    <string name="menu_multiscreen">Мултиекран</string>
     <string name="ra_next">Следващ канал</string>
     <string name="ra_prev">Предишен канал</string>
     <string name="ra_last">Последно гледан канал</string>
     <string name="ra_quick">Бързо меню</string>
-    <string name="ra_info">Инфо лента</string>
-    <string name="ra_favorite">Добави/махни от любими</string>
+    <string name="ra_info">Информационна лента</string>
+    <string name="ra_favorite">Добави в / премахни от любими</string>
     <string name="ra_play_pause">Пусни / пауза</string>
     <string name="ra_record">Запис</string>
     <string name="remote_title">Бутони на дистанционното</string>
-    <string name="remote_hint">Задайте действие на всеки бутон (цветните, CH, MUTE…). Кръстачката и OK запазват стандартното си поведение, освен ако не ги зададете тук.</string>
+    <string name="remote_hint">Задайте действие на всеки бутон (цветните, CH, MUTE…). Бутоните със стрелки и OK запазват стандартното си поведение, освен ако не ги зададете тук.</string>
     <string name="remote_add">Добави бутон</string>
-    <string name="remote_remove">OK = премахни</string>
+    <string name="remote_remove">OK – премахване</string>
     <string name="remote_choose">Действие за бутон %1$s</string>
     <string name="remote_press">Натиснете бутон на дистанционното…</string>
     <string name="vod_xtream_only">Филмите и сериалите са достъпни за Xtream Codes плейлисти.</string>
@@ -184,22 +181,21 @@
     <string name="rec_stop_now">■ Спри: %1$s (%2$d MB)</string>
     <string name="rec_stop">Спри записа</string>
     <string name="rec_hint">Записът продължава, докато приложението е отворено. Задръжте OK върху запис, за да го изтриете.</string>
-    <string name="timeshift_live">Каналът няма архив – връщане към живо</string>
+    <string name="timeshift_live">Каналът няма архив – връщане към живото предаване</string>
     <string name="paused_behind">Пауза · %1$s</string>
     <string name="pause">Пауза</string>
     <string name="resume">Продължи</string>
-    <string name="phone_title">Достъп от телефон (плейлиста, архив)</string>
+    <string name="phone_title">Достъп от телефон (плейлист, архив)</string>
     <string name="phone_add">Добави от телефон</string>
     <string name="phone_hint">Сканирайте кода с телефон в същата Wi-Fi мрежа или отворете адреса в браузъра му:</string>
-    <string name="phone_note">Работи само докато този екран е отворен. От страницата можете да добавите плейлиста, да изтеглите архив или да възстановите от архив. Родителският PIN не се включва в архива.</string>
+    <string name="phone_note">Работи само докато този екран е отворен. От страницата можете да добавите плейлист, да изтеглите архив или да възстановите от архив. Родителският PIN не се включва в архива.</string>
     <string name="phone_failed">Не е открита мрежова връзка.</string>
     <string name="phone_bad_backup">Това не е валиден архив на BG IPTV Player.</string>
-    <string name="phone_restored">Архивът е възстановен: %1$d плейлисти</string>
-    <string name="phone_added">Плейлистата е добавена: %1$s</string>
+    <string name="phone_added">Плейлистът е добавен: %1$s</string>
     <string name="welcome_title">Добре дошли</string>
     <string name="add_with_remote">Въведи с дистанционното</string>
     <string name="legal_terms">Условия за ползване</string>
-    <string name="legal_privacy">Поверителност</string>
+    <string name="legal_privacy">Политика за поверителност</string>
     <string name="legal_title">Правна информация</string>
     <string name="legal_first_run">Преди да започнете, прочетете и приемете условията. Приложението не съдържа телевизионни канали или друго съдържание.</string>
     <string name="legal_accept">Приемам</string>
@@ -214,8 +210,12 @@
     <string name="err_server">Сървърът на доставчика не отговаря</string>
     <string name="err_server_hint">Проблемът е при доставчика. Опитайте по-късно или изберете друг канал.</string>
     <string name="err_network">Няма връзка със сървъра</string>
-    <string name="err_network_hint">Проверете интернета на бокса. Ако другите приложения работят, адресът на доставчика може да е грешен или недостъпен.</string>
+    <string name="err_network_hint">Проверете интернет връзката на устройството. Ако другите приложения работят, адресът на доставчика може да е грешен или недостъпен.</string>
     <string name="err_unsupported">Форматът на потока не се поддържа</string>
     <string name="err_unsupported_hint">Потокът пристига, но устройството или плеърът не може да го декодира. Ако тръгва в други плеъри, докладвайте: OK → Докладвай проблем.</string>
     <string name="err_other_hint">Опитайте друг канал. Ако проблемът остане: OK → Докладвай проблем.</string>
+    <plurals name="archive_days"><item quantity="one">Архив: %1$d ден</item><item quantity="other">Архив: %1$d дни</item></plurals>
+    <plurals name="playlist_channels"><item quantity="one">%1$d канал</item><item quantity="other">%1$d канала</item></plurals>
+    <plurals name="epg_updated"><item quantity="one">ТВ програмата е обновена: %1$d предаване</item><item quantity="other">ТВ програмата е обновена: %1$d предавания</item></plurals>
+    <plurals name="phone_restored"><item quantity="one">Архивът е възстановен: %1$d плейлист</item><item quantity="other">Архивът е възстановен: %1$d плейлиста</item></plurals>
 </resources>

@@ -98,7 +98,7 @@ fun AboutScreen(vm: AppViewModel, onClose: () -> Unit) {
                 )
                 val pl = vm.active
                 if (pl != null) {
-                    InfoLine(stringResource(R.string.about_playlist), "${pl.name} · ${pl.type} · ${stringResource(R.string.playlist_channels, vm.channels.size)}")
+                    InfoLine(stringResource(R.string.about_playlist), "${pl.name} · ${pl.type} · ${androidx.compose.ui.res.pluralStringResource(R.plurals.playlist_channels, vm.channels.size, vm.channels.size)}")
                 }
                 InfoLine(stringResource(R.string.about_log), AppLog.path)
 

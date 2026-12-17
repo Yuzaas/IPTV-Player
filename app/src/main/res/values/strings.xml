@@ -18,7 +18,6 @@
 
     <string name="no_programme">No information</string>
     <string name="next_prefix">Next: %1$s</string>
-    <string name="archive_days">Archive: %1$d days</string>
     <string name="archive_badge">ARCHIVE</string>
     <string name="not_available">Not available</string>
     <string name="not_started">This programme has not started yet</string>
@@ -30,7 +29,6 @@
     <string name="loading_epg">Updating TV guide…</string>
     <string name="error_load">Failed to load playlist: %1$s</string>
     <string name="error_epg">TV guide update failed: %1$s</string>
-    <string name="epg_updated">TV guide updated: %1$d programmes</string>
     <string name="epg_none">No TV guide source for this playlist</string>
 
     <string name="fav_added">Added to favorites</string>
@@ -49,7 +47,6 @@
     <string name="playlist_edit">Edit</string>
     <string name="playlist_delete">Delete</string>
     <string name="playlist_refresh">Refresh</string>
-    <string name="playlist_channels">%1$d channels</string>
     <string name="confirm">Confirm?</string>
 
     <string name="form_type">Type</string>
@@ -110,7 +107,7 @@
     <string name="audio_track">Audio</string>
     <string name="subtitles">Subtitles</string>
     <string name="menu_title">Menu</string>
-    <string name="no_tracks">No tracks available</string>
+    <string name="no_tracks">No options available</string>
     <string name="action_play">Play</string>
     <string name="action_watch_archive">Watch</string>
     <string name="lock_group">Lock group</string>
@@ -194,7 +191,6 @@
     <string name="phone_note">Works only while this screen is open. From the page you can add a playlist, download a backup or restore one. The parental PIN is not included in backups.</string>
     <string name="phone_failed">No network connection found.</string>
     <string name="phone_bad_backup">This is not a valid BG IPTV Player backup.</string>
-    <string name="phone_restored">Backup restored: %1$d playlists</string>
     <string name="phone_added">Playlist added: %1$s</string>
     <string name="welcome_title">Welcome</string>
     <string name="add_with_remote">Enter with the remote</string>
@@ -218,4 +214,8 @@
     <string name="err_unsupported">This stream format is not supported</string>
     <string name="err_unsupported_hint">The stream arrives, but this device or player cannot decode it. If it plays in other players, please report it: OK → Report a problem.</string>
     <string name="err_other_hint">Try another channel. If the problem stays, OK → Report a problem.</string>
+    <plurals name="archive_days"><item quantity="one">Archive: %1$d day</item><item quantity="other">Archive: %1$d days</item></plurals>
+    <plurals name="playlist_channels"><item quantity="one">%1$d channel</item><item quantity="other">%1$d channels</item></plurals>
+    <plurals name="epg_updated"><item quantity="one">TV guide updated: %1$d programme</item><item quantity="other">TV guide updated: %1$d programmes</item></plurals>
+    <plurals name="phone_restored"><item quantity="one">Backup restored: %1$d playlist</item><item quantity="other">Backup restored: %1$d playlists</item></plurals>
 </resources>

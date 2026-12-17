@@ -159,6 +159,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun str(id: Int, vararg args: Any): String =
         LocaleHelper.wrap(getApplication(), prefs.language).getString(id, *args)
 
+    private fun plural(id: Int, n: Int): String =
+        LocaleHelper.wrap(getApplication(), prefs.language).resources.getQuantityString(id, n, n)
+
     fun showToast(text: String) {
         toast = ToastMsg(text)
     }
@@ -411,7 +414,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 n >= 0 -> {
                     AppLog.i("EPG", "updated: $n programmes in ${System.currentTimeMillis() - t0} ms")
                     rebuildEpgMap(pl)
-                    if (force) showToast(R.string.epg_updated, n)
+                    if (force) showToast(plural(R.plurals.epg_updated, n))
                 }
                 n == -1 -> AppLog.i("EPG", "still fresh, update skipped")
                 else -> {
@@ -913,10 +916,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             current = null
             val target = list.firstOrNull { it.id == activeId } ?: list.firstOrNull()
             if (target != null) activate(target.id, force = false)
-            showToast(R.string.phone_restored, list.size)
+            showToast(plural(R.plurals.phone_restored, list.size))
         }
         AppLog.i(TAG, "backup restored: ${list.size} playlists")
-        return str(R.string.phone_restored, list.size)
+        return plural(R.plurals.phone_restored, list.size)
     }
 
     /** Playlist sent from the phone page. */

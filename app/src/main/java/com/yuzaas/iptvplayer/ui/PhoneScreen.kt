@@ -121,7 +121,7 @@ button,.btn{display:inline-block;margin-top:14px;padding:12px 18px;border:0;bord
 small{color:#6b7280}ul{padding-left:18px}
 </style></head><body>
 <h1>BG IPTV Player</h1>
-<div class="card"><h2>Добави плейлиста / Add playlist</h2>
+<div class="card"><h2>Добави плейлист / Add playlist</h2>
 <form id="pl">
 <label>Тип / Type</label><select name="type" id="type"><option value="m3u">M3U</option><option value="xtream">Xtream Codes</option></select>
 <label>Име / Name</label><input name="name">

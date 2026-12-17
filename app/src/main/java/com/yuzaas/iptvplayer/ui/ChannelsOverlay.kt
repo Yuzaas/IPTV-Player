@@ -436,7 +436,7 @@ private fun DetailPane(vm: AppViewModel, ch: Channel?, now: Long, modifier: Modi
                 Text(ch.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                 Text(groupLabel(ch.group), color = Palette.sub, fontSize = 14.sp)
                 if (ch.hasArchive) {
-                    Text(stringResource(R.string.archive_days, ch.catchupDays), color = LocalAccent.current, fontSize = 13.sp)
+                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.archive_days, ch.catchupDays, ch.catchupDays), color = LocalAccent.current, fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(18.dp))
                 if (cur != null) {

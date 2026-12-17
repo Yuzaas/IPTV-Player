@@ -131,7 +131,7 @@ private fun PlaylistList(vm: AppViewModel, onClose: () -> Unit, onAdd: () -> Uni
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 val type = if (p.type == PlaylistType.XTREAM) stringResource(R.string.form_xtream) else stringResource(R.string.form_m3u)
-                                val extra = if (isActive) "  •  " + stringResource(R.string.playlist_channels, vm.channels.size) else ""
+                                val extra = if (isActive) "  •  " + androidx.compose.ui.res.pluralStringResource(R.plurals.playlist_channels, vm.channels.size, vm.channels.size) else ""
                                 Text(type + extra, color = if (f) Color(0xE6FFFFFF) else Palette.sub, fontSize = 13.sp)
                             }
                         }
