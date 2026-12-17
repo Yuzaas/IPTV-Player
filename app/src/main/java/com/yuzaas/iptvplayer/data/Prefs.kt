@@ -61,6 +61,11 @@ class Prefs(ctx: Context) {
         get() = int("epgShift", 0)
         set(v) = putInt("epgShift", v)
 
+    /** Language picked on the very first start. */
+    var languageChosen: Boolean
+        get() = bool("languageChosen", false)
+        set(v) = putBool("languageChosen", v)
+
     /** Version of the terms the user accepted (0 = never). */
     var termsVersion: Int
         get() = int("termsVersion", 0)

@@ -136,3 +136,24 @@ fun LegalScreen(
         }
     }
 }
+
+/** Very first screen: language choice (texts in both languages, before anything else). */
+@Composable
+fun LanguageScreen(onPick: (String) -> Unit, onExit: () -> Unit) {
+    val fr = remember { FocusRequester() }
+    BackHandler { onExit() }
+    LaunchedEffect(Unit) { fr.focusSoon() }
+    Box(Modifier.fillMaxSize().background(Palette.bg), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            AppLogo(height = 96.dp)
+            Spacer(Modifier.height(48.dp))
+            Text("Изберете език", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            Text("Choose your language", color = Palette.sub, fontSize = 17.sp, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(28.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TvButton("Български", modifier = Modifier.width(220.dp), focusRequester = fr) { onPick("bg") }
+                TvButton("English", modifier = Modifier.width(220.dp)) { onPick("en") }
+            }
+        }
+    }
+}

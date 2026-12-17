@@ -58,6 +58,16 @@ enum class Panel { NONE, QUICK, QUICK_ACTIONS, CHANNELS, GROUPS, GUIDE, MENU, PL
 
 @Composable
 fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Unit) {
+    if (!vm.languageChosen) {
+        LanguageScreen(
+            onPick = { lang ->
+                vm.chooseLanguage(lang)
+                onLanguageChanged() // recreate so everything (incl. the terms) is in the chosen language
+            },
+            onExit = onExit,
+        )
+        return
+    }
     if (!vm.termsAccepted) {
         var doc by remember { mutableStateOf(LegalDoc.TERMS) }
         LegalScreen(

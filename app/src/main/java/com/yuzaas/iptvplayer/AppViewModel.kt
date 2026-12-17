@@ -104,6 +104,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var termsAccepted by mutableStateOf(prefs.termsVersion >= TERMS_VERSION)
         private set
+    /** First start: language first, then terms. Users who already accepted terms are not asked. */
+    var languageChosen by mutableStateOf(prefs.languageChosen || prefs.termsVersion > 0)
+        private set
+
+    fun chooseLanguage(lang: String) {
+        prefs.language = lang
+        prefs.languageChosen = true
+        languageChosen = true
+        AppLog.i(TAG, "first start: language '$lang'")
+    }
 
     fun acceptTerms() {
         prefs.termsVersion = TERMS_VERSION
