@@ -480,8 +480,30 @@ private fun StatusOverlay(vm: AppViewModel) {
                     .padding(horizontal = 28.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(R.string.playback_error), color = Palette.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text(err, color = Palette.sub, fontSize = 14.sp)
+                val kind = vm.ctl.errorKind
+                val http = vm.ctl.errorHttp
+                val (title, hint) = when (kind) {
+                    com.yuzaas.iptvplayer.player.PlayerController.ErrorKind.ACCOUNT -> R.string.err_account to R.string.err_account_hint
+                    com.yuzaas.iptvplayer.player.PlayerController.ErrorKind.NOT_FOUND -> R.string.err_not_found to R.string.err_not_found_hint
+                    com.yuzaas.iptvplayer.player.PlayerController.ErrorKind.SERVER -> R.string.err_server to R.string.err_server_hint
+                    com.yuzaas.iptvplayer.player.PlayerController.ErrorKind.NETWORK -> R.string.err_network to R.string.err_network_hint
+                    com.yuzaas.iptvplayer.player.PlayerController.ErrorKind.UNSUPPORTED -> R.string.err_unsupported to R.string.err_unsupported_hint
+                    else -> R.string.playback_error to R.string.err_other_hint
+                }
+                Text(stringResource(title), color = Palette.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(hint),
+                    color = Palette.sub,
+                    fontSize = 14.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.width(460.dp).padding(top = 4.dp),
+                )
+                Text(
+                    if (http > 0) "HTTP $http · $err" else err,
+                    color = Palette.dim,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
         } else if (vm.ctl.buffering) {
             CircularProgressIndicator(color = LocalAccent.current, modifier = Modifier.size(52.dp))

@@ -207,4 +207,15 @@
     <string name="crash_title">Последния път приложението се затвори неочаквано. Да изпратим ли доклад, за да го поправим?</string>
     <string name="crash_send">Изпрати доклад</string>
     <string name="crash_later">Не, благодаря</string>
+    <string name="err_account">Доставчикът отказа достъп</string>
+    <string name="err_account_hint">Проверете дали абонаментът е активен и дали не гледате на повече устройства, отколкото позволява планът.</string>
+    <string name="err_not_found">Каналът не е намерен при доставчика</string>
+    <string name="err_not_found_hint">Вероятно е премахнат или преместен. Обновете плейлиста (Плейлисти → Обнови).</string>
+    <string name="err_server">Сървърът на доставчика не отговаря</string>
+    <string name="err_server_hint">Проблемът е при доставчика. Опитайте по-късно или изберете друг канал.</string>
+    <string name="err_network">Няма връзка със сървъра</string>
+    <string name="err_network_hint">Проверете интернета на бокса. Ако другите приложения работят, адресът на доставчика може да е грешен или недостъпен.</string>
+    <string name="err_unsupported">Форматът на потока не се поддържа</string>
+    <string name="err_unsupported_hint">Потокът пристига, но устройството или плеърът не може да го декодира. Ако тръгва в други плеъри, докладвайте: OK → Докладвай проблем.</string>
+    <string name="err_other_hint">Опитайте друг канал. Ако проблемът остане: OK → Докладвай проблем.</string>
 </resources>

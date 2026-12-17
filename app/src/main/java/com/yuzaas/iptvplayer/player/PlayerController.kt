@@ -50,6 +50,13 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
 
     var buffering by mutableStateOf(false)
         private set
+    /** Why playback failed, so the user gets a real explanation instead of a code. */
+    enum class ErrorKind { ACCOUNT, NOT_FOUND, SERVER, NETWORK, UNSUPPORTED, OTHER }
+
+    var errorKind by mutableStateOf<ErrorKind?>(null)
+        private set
+    var errorHttp by mutableStateOf(0)
+        private set
     var error by mutableStateOf<String?>(null)
         private set
     var isPlaying by mutableStateOf(false)
@@ -131,6 +138,8 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
         handler.removeCallbacks(retryRunnable)
         request = r
         error = null
+        errorKind = null
+        errorHttp = 0
         ended = false
         startedAt = SystemClock.elapsedRealtime()
         readyLogged = false
@@ -175,13 +184,48 @@ class PlayerController(private val ctx: Context, bufferMode: Int) {
             start(r.copy(forceHls = true))
             return
         }
-        if (retries < MAX_RETRIES) {
+        val (kind, http) = classify(e)
+        // Retrying cannot fix a refused account, a removed channel or an unsupported codec
+        val permanent = kind == ErrorKind.ACCOUNT || kind == ErrorKind.NOT_FOUND || kind == ErrorKind.UNSUPPORTED
+        if (!permanent && retries < MAX_RETRIES) {
             scheduleRetry()
         } else {
             buffering = false
+            errorKind = kind
+            errorHttp = http
             error = e.errorCodeName
-            AppLog.e(TAG, "giving up after $MAX_RETRIES retries")
+            AppLog.e(TAG, "giving up: $kind" + (if (http > 0) " (HTTP $http)" else "") + if (permanent) "" else " after $MAX_RETRIES retries")
         }
+    }
+
+    private fun classify(e: PlaybackException): Pair<ErrorKind, Int> {
+        var http = 0
+        var t: Throwable? = e
+        while (t != null) {
+            if (t is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) http = t.responseCode
+            if (t is java.net.UnknownHostException) return ErrorKind.NETWORK to 0
+            t = t.cause
+        }
+        val unsupported = setOf(
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+        )
+        val kind = when {
+            http == 401 || http == 403 || http == 429 || http == 458 -> ErrorKind.ACCOUNT
+            http == 404 || http == 410 -> ErrorKind.NOT_FOUND
+            http >= 500 -> ErrorKind.SERVER
+            e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> ErrorKind.SERVER
+            e.errorCode in unsupported -> ErrorKind.UNSUPPORTED
+            else -> ErrorKind.OTHER
+        }
+        return kind to http
     }
 
     private fun scheduleRetry() {
