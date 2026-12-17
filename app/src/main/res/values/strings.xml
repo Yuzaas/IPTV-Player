@@ -218,4 +218,21 @@
     <plurals name="playlist_channels"><item quantity="one">%1$d channel</item><item quantity="other">%1$d channels</item></plurals>
     <plurals name="epg_updated"><item quantity="one">TV guide updated: %1$d programme</item><item quantity="other">TV guide updated: %1$d programmes</item></plurals>
     <plurals name="phone_restored"><item quantity="one">Backup restored: %1$d playlist</item><item quantity="other">Backup restored: %1$d playlists</item></plurals>
+    <string name="update_title">Version %1$s is available</string>
+    <string name="update_installed">Installed: %1$s</string>
+    <string name="update_whats_new">What is new:</string>
+    <string name="update_download">Download and install</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_later">Later</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_install">Install</string>
+    <string name="update_permission_hint">Android will ask you to allow installing apps from BG IPTV Player (only the first time). Allow it, come back and press Install.</string>
+    <string name="update_permission_manual">This device has no screen for that permission. Open Android Settings → Apps → BG IPTV Player (or Security) → allow “Install unknown apps”, then press Install.</string>
+    <string name="update_download_failed">The download failed. Check the internet connection and try again.</string>
+    <string name="update_bad_signature">The downloaded file is not signed with the app\'s key and was deleted for your safety.</string>
+    <string name="update_none">You have the latest version</string>
+    <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_auto">Check for updates automatically</string>
+    <string name="update_check">Check for updates</string>
 </resources>

@@ -231,6 +231,14 @@ private fun SettingsList(
             SettingRow(stringResource(R.string.remote_title), "${vm.keymap.size}", onNext = onRemote)
             SettingRow(stringResource(R.string.phone_title), "", onNext = onPhone)
             SettingRow(stringResource(R.string.set_log), "", onNext = onLog)
+            if (com.yuzaas.iptvplayer.data.Updater.enabled) {
+                SettingRow(
+                    stringResource(R.string.update_auto), if (vm.autoUpdate) on else off, cycle = true,
+                    onPrev = { vm.changeAutoUpdate(!vm.autoUpdate) },
+                    onNext = { vm.changeAutoUpdate(!vm.autoUpdate) },
+                )
+                SettingRow(stringResource(R.string.update_check), "", onNext = { vm.checkForUpdate(manual = true) })
+            }
             SettingRow(stringResource(R.string.set_about), BuildConfig.VERSION_NAME, onNext = onAbout)
         }
     }

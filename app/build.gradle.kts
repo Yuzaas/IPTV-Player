@@ -21,6 +21,21 @@ android {
         buildConfigField("String", "SUPPORT_EMAIL", "\"$supportEmail\"")
         buildConfigField("String", "REPO_URL", "\"https://github.com/Yuzaas/IPTV-Player\"")
         buildConfigField("long", "BUILD_TIME", "${System.currentTimeMillis()}L")
+        // Public repository that only holds released APKs (the source stays private)
+        buildConfigField("String", "UPDATE_REPO", "\"Yuzaas/BG-IPTV-Player-releases\"")
+    }
+
+    // github = sideloaded APK with built-in updater; play = Google Play (updates only via Play)
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
     }
 
     signingConfigs {

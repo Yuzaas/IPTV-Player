@@ -15,8 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -58,10 +61,11 @@ jobs:
           export KEYSTORE_PASSWORD=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n')
           export KEY_PASSWORD=$(printf '%s' "$KEY_PASSWORD" | tr -d ' \r\n')
           export KEY_ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d ' \r\n')
-          ./gradlew assembleRelease bundleRelease --stacktrace
+          ./gradlew assembleGithubRelease bundlePlayRelease --stacktrace
           mkdir -p out play
-          cp app/build/outputs/apk/release/*.apk "out/BG-IPTV-Player-${VERSION_NAME}.apk"
-          cp app/build/outputs/bundle/release/*.aab "play/BG-IPTV-Player-${VERSION_NAME}.aab"
+          # the versionCode at the end of the name is what the in-app updater compares
+          cp app/build/outputs/apk/github/release/*.apk "out/BG-IPTV-Player-${VERSION_NAME}-${VERSION_CODE}.apk"
+          cp app/build/outputs/bundle/playRelease/*.aab "play/BG-IPTV-Player-${VERSION_NAME}-${VERSION_CODE}.aab"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -74,8 +78,27 @@ jobs:
           name: IPTVPlayer-google-play-aab
           path: play/*.aab
 
-      - name: Publish GitHub release
+      - name: Release notes from the tag message
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" > release-notes.md
+          if [ ! -s release-notes.md ]; then echo "${GITHUB_REF_NAME}" > release-notes.md; fi
+          cat release-notes.md
+
+      - name: Publish GitHub release (private repo)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: out/*.apk
+          body_path: release-notes.md
+
+      # Public releases repo -> the in-app updater reads it without any token
+      - name: Publish to public releases repo
+        if: startsWith(github.ref, 'refs/tags/v') && env.RELEASES_TOKEN != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: Yuzaas/BG-IPTV-Player-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          files: out/*.apk
+          body_path: release-notes.md

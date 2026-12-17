@@ -123,6 +123,9 @@ fun AboutScreen(vm: AppViewModel, onClose: () -> Unit) {
                 TvButton(stringResource(R.string.fb_contact), modifier = Modifier.fillMaxWidth()) {
                     feedback = FeedbackKind.CONTACT
                 }
+                if (com.yuzaas.iptvplayer.data.Updater.enabled) {
+                    TvButton(stringResource(R.string.update_check), modifier = Modifier.fillMaxWidth()) { vm.checkForUpdate(manual = true) }
+                }
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.legal_title), color = Palette.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 TvButton(stringResource(R.string.legal_terms), modifier = Modifier.fillMaxWidth()) { legal = LegalDoc.TERMS }

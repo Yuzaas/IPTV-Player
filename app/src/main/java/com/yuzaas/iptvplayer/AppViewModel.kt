@@ -15,6 +15,7 @@ import com.yuzaas.iptvplayer.data.Playlist
 import com.yuzaas.iptvplayer.data.Prefs
 import com.yuzaas.iptvplayer.data.Programme
 import com.yuzaas.iptvplayer.data.Repository
+import com.yuzaas.iptvplayer.data.Updater
 import com.yuzaas.iptvplayer.data.PlaylistType
 import com.yuzaas.iptvplayer.data.VodKind
 import com.yuzaas.iptvplayer.data.VodRepository
@@ -108,6 +109,88 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var languageChosen by mutableStateOf(prefs.languageChosen || prefs.termsVersion > 0)
         private set
 
+    // ---------------------------------------------------------------- updates (GitHub build only)
+
+    var update by mutableStateOf<Updater.Release?>(null)
+        private set
+    /** null = not downloading, 0..1 = progress */
+    var updateProgress by mutableStateOf<Float?>(null)
+        private set
+    var updateError by mutableStateOf<String?>(null)
+        private set
+    var updateReady by mutableStateOf<java.io.File?>(null)
+        private set
+    var autoUpdate by mutableStateOf(prefs.autoUpdate)
+        private set
+    private var downloadJob: Job? = null
+
+    fun changeAutoUpdate(v: Boolean) {
+        prefs.autoUpdate = v
+        autoUpdate = v
+    }
+
+    fun checkForUpdate(manual: Boolean) {
+        if (!Updater.enabled) return
+        viewModelScope.launch {
+            try {
+                val r = Updater.check()
+                when {
+                    r == null -> if (manual) showToast(R.string.update_none)
+                    !manual && r.versionCode == prefs.skippedUpdate -> AppLog.i("Update", "version ${r.version} skipped by user")
+                    else -> {
+                        updateError = null
+                        updateReady = null
+                        update = r
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w("Update", "check failed", e)
+                if (manual) showToast(R.string.update_check_failed)
+            }
+        }
+    }
+
+    fun dismissUpdate(skip: Boolean) {
+        val r = update ?: return
+        if (skip) prefs.skippedUpdate = r.versionCode
+        downloadJob?.cancel()
+        updateProgress = null
+        update = null
+    }
+
+    fun downloadUpdate() {
+        val r = update ?: return
+        downloadJob?.cancel()
+        updateError = null
+        updateProgress = 0f
+        downloadJob = viewModelScope.launch {
+            try {
+                val f = Updater.download(getApplication(), r) { p -> updateProgress = p }
+                updateReady = f
+                updateProgress = null
+                installUpdate()
+            } catch (e: CancellationException) {
+                updateProgress = null
+                throw e
+            } catch (e: Exception) {
+                AppLog.e("Update", "download failed", e)
+                updateProgress = null
+                updateError = str(if (e is SecurityException) R.string.update_bad_signature else R.string.update_download_failed)
+            }
+        }
+    }
+
+    /** Opens the installer, or first the "install unknown apps" permission. Returns false if that screen is missing. */
+    fun installUpdate(): Boolean {
+        val f = updateReady ?: return true
+        val ctx = getApplication<Application>()
+        if (!Updater.canInstall(ctx)) return Updater.openInstallPermission(ctx)
+        Updater.install(ctx, f)
+        return true
+    }
+
     fun chooseLanguage(lang: String) {
         prefs.language = lang
         prefs.languageChosen = true
@@ -153,7 +236,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         val pl = playlists.firstOrNull { it.id == prefs.activeId } ?: playlists.firstOrNull()
-        if (pl != null) activate(pl.id, force = false)
+        if (pl != null) {
+            activate(pl.id, force = false)
+        } else if (Updater.enabled && prefs.autoUpdate) {
+            // nothing to play yet: check for a newer app version right away
+            checkForUpdate(manual = false)
+        }
     }
 
     private fun str(id: Int, vararg args: Any): String =
@@ -238,6 +326,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 rebuildEpgMap(pl)
             }
             updateEpg(pl, force = false)
+            if (Updater.enabled && prefs.autoUpdate) checkForUpdate(manual = false)
         }
     }
 

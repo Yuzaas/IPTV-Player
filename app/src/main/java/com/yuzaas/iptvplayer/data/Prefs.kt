@@ -61,6 +61,15 @@ class Prefs(ctx: Context) {
         get() = int("epgShift", 0)
         set(v) = putInt("epgShift", v)
 
+    var autoUpdate: Boolean
+        get() = bool("autoUpdate", true)
+        set(v) = putBool("autoUpdate", v)
+
+    /** versionCode the user chose to skip ("Skip this version"). */
+    var skippedUpdate: Int
+        get() = int("skippedUpdate", 0)
+        set(v) = putInt("skippedUpdate", v)
+
     /** Language picked on the very first start. */
     var languageChosen: Boolean
         get() = bool("languageChosen", false)

@@ -218,4 +218,21 @@
     <plurals name="playlist_channels"><item quantity="one">%1$d канал</item><item quantity="other">%1$d канала</item></plurals>
     <plurals name="epg_updated"><item quantity="one">ТВ програмата е обновена: %1$d предаване</item><item quantity="other">ТВ програмата е обновена: %1$d предавания</item></plurals>
     <plurals name="phone_restored"><item quantity="one">Архивът е възстановен: %1$d плейлист</item><item quantity="other">Архивът е възстановен: %1$d плейлиста</item></plurals>
+    <string name="update_title">Налична е версия %1$s</string>
+    <string name="update_installed">Инсталирана: %1$s</string>
+    <string name="update_whats_new">Какво е новото:</string>
+    <string name="update_download">Изтегли и инсталирай</string>
+    <string name="update_retry">Опитай отново</string>
+    <string name="update_later">По-късно</string>
+    <string name="update_skip">Пропусни версията</string>
+    <string name="update_downloading">Изтегляне… %1$d%%</string>
+    <string name="update_install">Инсталирай</string>
+    <string name="update_permission_hint">Android ще поиска разрешение BG IPTV Player да инсталира приложения (само първия път). Разрешете, върнете се и натиснете „Инсталирай“.</string>
+    <string name="update_permission_manual">На това устройство няма екран за това разрешение. Отворете Настройки на Android → Приложения → BG IPTV Player (или Сигурност) → разрешете „Инсталиране на неизвестни приложения“ и натиснете „Инсталирай“.</string>
+    <string name="update_download_failed">Изтеглянето не успя. Проверете интернет връзката и опитайте отново.</string>
+    <string name="update_bad_signature">Изтегленият файл не е подписан с ключа на приложението и беше изтрит за ваша сигурност.</string>
+    <string name="update_none">Имате последната версия</string>
+    <string name="update_check_failed">Неуспешна проверка за обновления</string>
+    <string name="update_auto">Автоматична проверка за обновления</string>
+    <string name="update_check">Провери за обновление</string>
 </resources>

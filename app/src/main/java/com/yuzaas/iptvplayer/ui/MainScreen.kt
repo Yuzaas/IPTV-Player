@@ -429,6 +429,8 @@ fun MainScreen(vm: AppViewModel, onExit: () -> Unit, onLanguageChanged: () -> Un
             )
         }
 
+        UpdateDialog(vm)
+
         if (vm.pinPrompt != null) {
             PinDialog(stringResource(R.string.pin_enter)) { vm.submitPin(it) }
         }
