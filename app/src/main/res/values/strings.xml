@@ -211,10 +211,10 @@
     <string name="err_account_hint">Check that your subscription is active and that you are not watching on more devices than your plan allows.</string>
     <string name="err_not_found">The channel was not found at the provider</string>
     <string name="err_not_found_hint">It was probably removed or moved. Refresh the playlist (Playlists → Refresh).</string>
-    <string name="err_server">The provider's server is not responding</string>
-    <string name="err_server_hint">The problem is on the provider's side. Try again later or pick another channel.</string>
+    <string name="err_server">The provider\'s server is not responding</string>
+    <string name="err_server_hint">The problem is on the provider\'s side. Try again later or pick another channel.</string>
     <string name="err_network">No connection to the server</string>
-    <string name="err_network_hint">Check the box's internet connection. If other apps work, the provider's address may be wrong or down.</string>
+    <string name="err_network_hint">Check the box\'s internet connection. If other apps work, the provider\'s address may be wrong or down.</string>
     <string name="err_unsupported">This stream format is not supported</string>
     <string name="err_unsupported_hint">The stream arrives, but this device or player cannot decode it. If it plays in other players, please report it: OK → Report a problem.</string>
     <string name="err_other_hint">Try another channel. If the problem stays, OK → Report a problem.</string>
