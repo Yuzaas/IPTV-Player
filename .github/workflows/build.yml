@@ -15,7 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-      RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,20 +84,9 @@ jobs:
           if [ ! -s release-notes.md ]; then echo "${GITHUB_REF_NAME}" > release-notes.md; fi
           cat release-notes.md
 
-      - name: Publish GitHub release (private repo)
+      - name: Publish GitHub release (read by the in-app updater)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: out/*.apk
-          body_path: release-notes.md
-
-      # Public releases repo -> the in-app updater reads it without any token
-      - name: Publish to public releases repo
-        if: startsWith(github.ref, 'refs/tags/v') && env.RELEASES_TOKEN != ''
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: Yuzaas/BG-IPTV-Player-releases
-          token: ${{ secrets.RELEASES_TOKEN }}
-          tag_name: ${{ github.ref_name }}
           files: out/*.apk
           body_path: release-notes.md
