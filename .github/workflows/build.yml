@@ -6,6 +6,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Версия за издаване, напр. 0.2.0 (бележки: releases/v0.2.0.md). Празно = само билд'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -19,6 +24,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Version
+        env:
+          INPUT_RELEASE: ${{ github.event.inputs.release }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; REL="v$V"
+          elif [ -n "$INPUT_RELEASE" ]; then V="${INPUT_RELEASE#v}"; V="${V// /}"; REL="v$V"
+          else V="0.1.${GITHUB_RUN_NUMBER}"; REL=""; fi
+          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$REL" >> "$GITHUB_ENV"
+          echo "version $V, release tag '${REL}'"
 
       - uses: actions/setup-java@v4
         with:
@@ -54,7 +70,6 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('0.1.{0}', github.run_number) }}
         run: |
           chmod +x gradlew
           export KEYSTORE_PASSWORD=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n')
@@ -77,16 +92,21 @@ jobs:
           name: IPTVPlayer-google-play-aab
           path: play/*.aab
 
-      - name: Release notes from the tag message
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Release notes
+        if: env.RELEASE_TAG != ''
         run: |
-          git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" > release-notes.md
-          if [ ! -s release-notes.md ]; then echo "${GITHUB_REF_NAME}" > release-notes.md; fi
+          if [ -f "releases/${RELEASE_TAG}.md" ]; then cp "releases/${RELEASE_TAG}.md" release-notes.md
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" > release-notes.md; fi
+          if [ ! -s release-notes.md ]; then echo "BG IPTV Player ${VERSION_NAME}" > release-notes.md; fi
           cat release-notes.md
 
-      - name: Publish GitHub release (read by the in-app updater)
-        if: startsWith(github.ref, 'refs/tags/v')
+      # The in-app updater reads the latest release of this (public) repo
+      - name: Publish GitHub release
+        if: env.RELEASE_TAG != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: BG IPTV Player ${{ env.VERSION_NAME }}
           files: out/*.apk
           body_path: release-notes.md
