@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -77,10 +79,10 @@ fun LegalScreen(
     }
 
     Box(Modifier.fillMaxSize().background(Palette.bg), contentAlignment = Alignment.Center) {
-        Column(Modifier.width(820.dp).padding(vertical = 24.dp)) {
+        Column(Modifier.width(820.dp).fillMaxHeight().padding(vertical = 20.dp)) {
             if (onAccept != null) {
-                AppLogo(height = 40.dp)
-                Spacer(Modifier.height(14.dp))
+                AppLogo(height = 36.dp)
+                Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.legal_first_run), color = Palette.sub, fontSize = 15.sp)
                 Spacer(Modifier.height(10.dp))
             }
@@ -89,7 +91,9 @@ fun LegalScreen(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(300.dp)
+                    // takes whatever height is left, so the buttons below always stay on screen
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Palette.panel2, RoundedCornerShape(8.dp))
                     .border(2.dp, if (textFocused) accent else Palette.line, RoundedCornerShape(8.dp))
                     .onPreviewKeyEvent { e ->
@@ -114,7 +118,7 @@ fun LegalScreen(
                     color = Palette.text,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
-                    modifier = Modifier.verticalScroll(scroll).padding(18.dp),
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp).verticalScroll(scroll).padding(vertical = 12.dp),
                 )
             }
             Text(stringResource(R.string.legal_scroll_hint), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
